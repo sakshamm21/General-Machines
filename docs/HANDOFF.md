@@ -1,6 +1,6 @@
 # Hand-off: research & planning → build
 
-Written at the end of the first (research and planning) session, 2026-12-04 ~15:00 UTC. **About 47 h left; deadline 2026-12-06 14:00:34 UTC.**
+Written at the end of the first (research and planning) session, 2026-12-04 ~15:00 UTC; open points closed the same hour. **About 47 h left; deadline 2026-12-06 14:00:34 UTC.**
 
 ## Status
 | Step | Status | Output |
@@ -17,28 +17,31 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 | D1 | Area: Khaosan Road (Talat Yot, Phra Nakhon) | Candidate's choice (visited Bangkok); a dense heritage area makes the rules interesting |
 | D2 | Model the **2013** comprehensive plan, not the 2026 draft | The draft closed objections 9 Nov 2026 and is expected to take effect around late 2027, so it isn't law yet |
 | D3 | Zone **ศ.1** | The official map is geo-blocked from the research environment; ศ.1 is the stricter of ศ.1/ศ.2. Candidate confirmed. |
-| D4 | Khaosan is in **sub-area 1** of the Outer Rattanakosin ordinance 2530 | From the ordinance's boundary description (canal/Phra Sumen, river, Ratchadamnoen Klang, Chao Fa Rd) |
-| D5 | Ordinance still in force | Checked against the BMA 2023 repeal ordinance (11 repealed; this one isn't among them). No amendment found. |
-| D6 | Hotels: not permitted for new buildings | Ordinance cl. 5(4). The many existing Khaosan hotels are explained by pre-1987 buildings or changes of use (assumption) |
+| D4 | Khaosan is in **sub-area 1** of the Outer Rattanakosin ordinance 2530 | ✅ Confirmed on the map annexed to the official Gazette text (`research/data/bb30.pdf`) and by OSM geometry (boundary: canal/Phra Sumen, river, Ratchadamnoen Klang, Chao Fa Rd) |
+| D5 | Ordinance still in force | Not in the BMA 2023 repeal ordinance (11 repealed); no amendment in the ASA index of BMA area ordinances. Official Gazette scan read in full (clauses 1–13 + map). |
+| D6 | Hotels: not permitted for new buildings | Ordinance cl. 5(4), no size threshold. Existing Khaosan hotels: pre-1987 buildings and uses may continue (cl. 10–13); small lodgings may fall outside the Hotel Act (unverified); some may not comply |
 | D7 | OSM only for buildings; Overture ML footprints rejected | The imagery overlay shows ML false positives on a vacant lot and a car park (`research/img/overture_ml_false_positives.jpg`) |
 | D8 | Heights: OSM levels where present (22 %), otherwise kNN estimate, shown visibly as estimated | Only 1 building has `height`; Overture adds no heights |
 | D9 | Road widths: polygon width, else floor(p25 building gap), else manual ⚠️; user-editable | No `width` tags on key roads; Khaosan validated (polygon 14.7 m vs p25 15.9 m vs median 23.3 m) |
 | D10 | No runtime calls to Thai government servers | They geo-block foreign IPs (403 / connection reset) |
 | D11 | Stack: Vite+React+TS, MapLibre+OpenFreeMap, terra-draw, clipper2, Three.js; Vercel | Candidate confirmed React and Vercel (hosts other projects there) |
 | D12 | Envelope as 0.25 m slices → bands; two building-level regimes (setback class; ≤ 15 m vs > 15 m) | Handles the sloped 2:1 plane on any concave plot; rules that depend on the whole building can't be per-slice |
-| D13 | Conservative readings: retail = "department store" (300 m² cap); 2:1 applied for all roads within 60 m; openings assumed on all neighbour edges | Stated as assumptions; candidate asked to confirm (not yet answered; treat as default) |
+| D13 | Conservative readings: retail = "department store" (300 m² cap, ordinance 5(13)); 2:1 applied for all roads within 60 m; openings assumed on all neighbour edges | Stated as assumptions; put to the candidate 2026-12-04 15:00 UTC (answer pending; treat as default until answered) |
+| D15 | Designs are free-standing buildings, never row units | Ordinance 5(10) bans new rowhouses/shophouses (ห้องแถว ตึกแถว); BMA 55 clearance already keeps designs off the side boundaries. Added as a checklist row |
+| D16 | Road widths: Ratchadamnoen Klang 60 m (kept), Phra Athit 12 m (was 10) | Esri imagery check with a 1 m gauge (`research/img/roadwidth_*.jpg`); neither changes a setback class |
 | D14 | Default demo plot = the real vacant lot behind Khaosan's south side (OSM way 1510189893, 2,022.9 m²) | A real developable, irregular site; landlocked, so a frontage assumption is needed |
 
 ## Corrections made during the re-check (keep them in mind)
 - BMA cl. 54 openings: **3 m applies from storey 3 upward OR above 9 m**, whichever starts lower (default floors: from 6.5 m). Fixed in `architecture.md` §5.
 - The demo-lot envelope example was illustrative and wrong (≈ 4,900 m²). The computed value is **6,207 m²** (4 storeys). The verified fixtures are in `architecture.md` §14.
 - Road-width seed table made consistent with the stated rule (`site-data-and-stack.md`).
+- **Ordinance clause numbers:** the Silpakorn web transcription has 18 items in clause 5; the official Gazette text has 17. Correct citations: hotel **5(4)**, rowhouses **5(10)**, office **5(12)**, department store **5(13)**, height **5(17)**. All docs now use the official numbers; the transcription file carries a warning header.
 
 ## Open items (carry into the build)
-1. ⚠️ ศ.1 vs ศ.2: if the candidate can check the Department of Lands LandsMaps or BMA city-plan map from their own browser, update D3.
-2. ⚠️ Confirm Khaosan lies in ordinance sub-area 1 against the ordinance map (not available online here).
-3. ⚠️ Two manual road widths (Ratchadamnoen Klang 60 m, Phra Athit 10 m) need an imagery check.
-4. D13 conservative readings: awaiting the candidate's confirmation.
+1. ⚠️ ศ.1 vs ศ.2: still unconfirmed, but **low impact** (the limits that bind, use caps and the 16 m height, are the same in both). Optional: the candidate can check LandsMaps or the BMA city-plan map from their own browser.
+2. ✅ Sub-area 1: closed (official map), see D4.
+3. ✅ Manual road widths: closed, see D16.
+4. D13 conservative readings + demo-plot frontage: put to the candidate; record answers here.
 5. Not modelled (state in write-up): parking layout, fire code, EIA, FAR bonuses, the 2027 draft plan.
 
 ## Submission checklist (from the brief §5–6), for later
@@ -60,6 +63,7 @@ Then `submit_application` via the MCP server with the candidate's details. The s
 - Overture "more buildings" looked like an upgrade; the imagery overlay showed false positives.
 - Median building gap overstated Khaosan's width (23.3 m vs 14.7 m).
 - Clause 54 simplified wrongly in the first architecture draft (caught in the re-check).
+- The secondary-source transcription of the ordinance had the clause 5 numbering off by one; caught only by reading the official Gazette scan.
 
 ## File index
 ```
@@ -69,10 +73,10 @@ docs/HANDOFF.md                this file
 docs/research/khaosan-rules.md         rules + clauses + sources
 docs/research/site-data-and-stack.md   data audit, road widths, stack
 docs/research/architecture.md          build plan + verified fixtures (§14)
-docs/research/data/            OSM extract, Overture parquet (rejected, kept for evidence), legal PDFs, demo_plot.geojson
+docs/research/data/            OSM extract, Overture parquet (rejected, kept for evidence), legal PDFs (bb30.pdf = official ordinance 2530), demo_plot.geojson
 docs/research/data/text/       extracted Thai legal texts (grep-able; the 2544 text has PDF vowel-mark loss)
 docs/research/scripts/         audit.py (data quality), roadwidth.py (gap-based width estimate)
-docs/research/img/             OSM-over-imagery checks (imagery © Esri, Maxar, Earthstar Geographics)
+docs/research/img/             OSM-over-imagery and road-width checks (imagery © Esri, Maxar, Earthstar Geographics)
 ```
 
 ## Opening prompt for the next (coding) session

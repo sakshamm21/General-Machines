@@ -12,7 +12,7 @@ Compiled 2026-12-04 from primary Thai legal texts. "✅ verified" means read in 
 | Layer | Instrument | Status |
 |---|---|---|
 | A. Zoning | กฎกระทรวงให้ใช้บังคับผังเมืองรวมกรุงเทพมหานคร พ.ศ. 2556 (Ministerial Regulation, Bangkok Comprehensive Plan 2013), Royal Gazette vol. 130 part 41 ก, 16 May 2013 | ✅ in force. The 4th-revision draft closed objections on 9 Nov 2026 and is expected to take effect around late 2027, so it is **not** law yet. |
-| B. Area ordinance | ข้อบัญญัติ กทม. เรื่อง กำหนดบริเวณห้ามก่อสร้าง ... ภายในบริเวณกรุงรัตนโกสินทร์ชั้นนอก ... แขวงตลาดยอด ... พ.ศ. 2530 (Outer Rattanakosin ordinance, 1987) | ✅ text read. ✅ not in the 2023 repeal list (ข้อบัญญัติ กทม. ยกเลิก... พ.ศ. 2566, RG vol. 140 sp. 68 ง). ⚠️ no amendment found, but a full search wasn't possible because BMA sites block foreign IPs. |
+| B. Area ordinance | ข้อบัญญัติ กทม. เรื่อง กำหนดบริเวณห้ามก่อสร้าง ... ภายในบริเวณกรุงรัตนโกสินทร์ชั้นนอก ... แขวงตลาดยอด ... พ.ศ. 2530 (Outer Rattanakosin ordinance, 1987), Royal Gazette vol. 104 part 56, 26 March 2530, pp. 108–117 | ✅ **official Gazette scan read in full** (clauses 1–13 and the annexed map; `data/bb30.pdf`). ✅ not in the 2023 repeal list (ข้อบัญญัติ กทม. ยกเลิก... พ.ศ. 2566, RG vol. 140 sp. 68 ง). ✅ no amendment listed in the ASA index of BMA area ordinances (asa.or.th/bb-zonings). The two later ordinances for the *adjoining* area (2542, amended 2565) don't cover Talat Yot. |
 | C. Building control | ข้อบัญญัติ กทม. เรื่อง ควบคุมอาคาร พ.ศ. 2544 (BMA Building Control Ordinance 2001) | ✅ ch. 5 (lines and distances), definitions and parking read |
 
 ## 2. Layer A: Comprehensive Plan 2013, conservation zones (light brown, ศ.)
@@ -40,17 +40,44 @@ Cross-zone clauses:
 
 ## 3. Layer B: Outer Rattanakosin ordinance 1987
 
-Outer Rattanakosin is split into sub-areas 1–10. **Sub-area 1** is bounded NE by Khlong Rop Krung (Bang Lamphu) and Phra Sumen Rd, NW by the Chao Phraya, S by Ratchadamnoen Klang, and SW by Chao Fa Rd. **Khaosan is in sub-area 1** by this description (⚠️ check against the ordinance map).
+Source: the official Royal Gazette scan, `data/bb30.pdf` (ASA mirror). ✅ verified, every clause read.
+⚠️ The Silpakorn web transcription (`data/text/outer_rattanakosin_ordinance_2530_th.txt`) has an extra item in clause 5, so its numbers from item 12 on are one too high. **Cite the official numbers below.**
 
-In sub-areas 1–3 it is forbidden to build or modify (clause 5):
-- **buildings taller than 16 m**, measured from the nearest road level or footpath edge to the **highest point** of the building (ridge included)
-- **hotels** under the Hotel Act (⚠️ see contradiction below)
-- new shophouses/rowhouses (ห้องแถว ตึกแถว), except rebuilding damaged ones to the BMA's prescribed design
-- private offices > 300 m²; department stores > 300 m²; restaurants with > 300 m² of seating
-- entertainment venues, private theatres, markets, warehouses > 80 m², factories, crematoria, sports venues
-- signs > 5 m² (other than street, official, election and business-name signs)
+Outer Rattanakosin is split into sub-areas 1–10 (clause 4). **Sub-area 1** is bounded NE by Khlong Rop Krung (Bang Lamphu) and Phra Sumen Rd, NW by the Chao Phraya, S by Ratchadamnoen Klang, and SW by Chao Fa Rd. ✅ **Khaosan is in sub-area 1**: confirmed on the map annexed to the ordinance, and geometrically (Khaosan lies inside the polygon built from those OSM roads and waterways).
 
-⚠️ **Contradiction:** Khaosan and Phra Athit have many hotels. Possible explanations: (a) the ordinance bans *building or modifying* for hotel use, so pre-1987 buildings and some change-of-use cases fall outside clause 5; (b) small guesthouses (≤ 4 rooms / ≤ 20 guests) aren't "hotels" under the Hotel Act's ministerial regulation (my recollection, not yet verified); (c) non-compliance. **Tool decision:** for a *new building*, treat "hotel" as not permitted in sub-area 1 and show the reason.
+**Clause 5: in sub-areas 1, 2 and 3 no one may build or modify** (ห้ามมิให้บุคคลใดก่อสร้างหรือดัดแปลง) these building types:
+
+| Item | Banned | Matters to the tool? |
+|---|---|---|
+| 5(1) | factories | no |
+| 5(2) | listed nuisance trades (with listed exceptions) | no |
+| 5(3) | entertainment venues (สถานบริการ) | no |
+| **5(4)** | **hotels** under the Hotel Act (โรงแรมตามกฎหมายว่าด้วยโรงแรม), no size threshold | **yes: hotel type is not permitted** |
+| 5(5) | private theatres | no |
+| 5(6) | warehouses > 80 m² | no |
+| 5(7) | restaurants with > 300 m² of table area | no (not a tool type) |
+| 5(8) | markets | no |
+| 5(9) | assembly halls, except government, school and university halls | no |
+| **5(10)** | **rowhouses / shophouses** (ห้องแถว ตึกแถว), except rebuilding dilapidated or fire-damaged ones to the BMA's published design (registered monuments: same position, size and form) | **yes: designs must be free-standing, not row units** |
+| 5(11) | crematoria | no |
+| **5(12)** | **private office buildings with > 300 m² total floor area** (ทุกชั้นรวมกัน) | **yes: office cap 300 m²** |
+| **5(13)** | **department stores (ห้างสรรพสินค้า) with > 300 m² total floor area** | **yes: shop cap, see D13 in HANDOFF** |
+| 5(14) | fuel storage and sale | no |
+| 5(15) | sports venues | no |
+| 5(16) | signs, except street/soi names, official, election, and business-name signs ≤ 5 m² in total | no (noted) |
+| **5(17)** | **buildings taller than 16 m**, measured from the level of the nearest road or footpath edge (ระดับถนนหรือขอบทางเท้าที่ใกล้ที่สุด) to the highest part of the building | **yes: height cap 16 m** |
+
+Other clauses (official text):
+- **Clause 6 (sub-areas 4–9):** the clause 5 list is banned, except restaurants ≤ 400 m² of table area, private assembly halls ≤ 300 m², and office buildings. Not Khaosan.
+- **Clause 7 (sub-area 10):** the clause 6 list is banned, except entertainment and food/drink venues, sports venues, theatres, department stores, signs, and buildings over 16 m, which may not exceed 37 m. Not Khaosan.
+- **Clause 8:** anywhere in outer Rattanakosin, a building permitted as a non-controlled-use type may not be used as a controlled-use type (Building Control Act s.32 ¶1), except clinics without overnight beds and schools up to primary level. For the tool: the permit type is the building type the user picks; no conversions. A new condo (อาคารชุด) permitted as a condo is unaffected.
+- **Clause 9:** a controlled-use building may not change its use from the one permitted.
+- **Clause 10:** existing buildings of a banned type (clauses 5–7) may not be modified.
+- **Clause 11:** existing uses that conflict with clauses 8–9 may not be modified or changed; the use on the day the ordinance took effect is the baseline.
+- **Clause 12:** exemptions for dams, bridges, tunnels, drains and fences, and for repairs or interior modifications that don't change the outside of the building.
+- **Clause 13:** permits issued before the ordinance took effect may be completed.
+
+**Hotels on Khaosan, explained.** The ordinance bans *building or modifying* hotels; it doesn't order existing ones closed. Clauses 10–13 let buildings and uses that existed (or were already permitted) in 1987 carry on, with repairs and interior work allowed. That covers the older guesthouses. Others are likely small lodgings that fall outside the Hotel Act's definition of a hotel (my recollection: ≤ 4 rooms and ≤ 20 guests; ⚠️ not verified in the primary text), and some may simply not comply. **Tool decision:** for a *new building*, "hotel" is not permitted in sub-area 1, and the card explains why, with what the plan alone would allow (≤ 50 rooms).
 
 ## 4. Layer C: BMA Building Control Ordinance 2001
 
@@ -78,26 +105,28 @@ Parking (clauses 83–84): condo/apartment **with units ≥ 60 m²** → 1 space
 
 For a Khaosan plot the binding constraint changes with building type:
 - **Condo/apartment:** usually the **1,000 m² total-floor-area cap** (plan), not FAR or height.
-- **Office:** 300 m² (ordinance), far below FAR.
-- **Commercial/shop:** 300 m² department-store cap (ordinance) vs 1,000 m² (plan).
+- **Office:** 300 m² (ordinance 5(12)), far below FAR.
+- **Commercial/shop:** 300 m² department-store cap (ordinance 5(13)) vs 1,000 m² (plan 31). Which one applies to an ordinary shop building is a reading decision (HANDOFF D13).
 - **Detached house:** no FAR/OSR, but 16 m, 30 % open space and setbacks apply.
-- **Hotel:** not permitted for new construction (sub-area 1).
-- **Height:** 16 m, often further cut by the 2:1 road rule on narrow sois.
+- **Hotel:** not permitted for new construction (ordinance 5(4)).
+- **Height:** 16 m (ordinance 5(17)), often further cut by the 2:1 road rule on narrow sois.
+- **Form:** no new rowhouses/shophouses (ordinance 5(10)), so designs are free-standing buildings.
 
 Worked example (ศ.1, 800 m² plot, condo): FAR allows 2,400 m², but the use cap allows only **1,000 m²**. Open space must be max(30 % × 800 = 240 m², 10 % × 1,000 = 100 m²) = **240 m²**. Height ≤ 16 m (≤ 15 m keeps the side clearance at 1 m).
 
 Thai land units for display: 1 rai = 1,600 m²; 1 ngan = 400 m²; 1 square wah = 4 m².
 
 ## 6. Open items
-1. ⚠️ **ศ.1 vs ศ.2 for Khaosan:** needs a look at the official map (BMA city-plan GIS or the Department of Lands LandsMaps app, which is geo-blocked from this environment).
-2. ⚠️ Confirm that sub-area 1 covers Khaosan, against the map attached to the 1987 ordinance.
-3. ⚠️ Any amendment to the 1987 outer Rattanakosin ordinance.
+1. ⚠️ **ศ.1 vs ศ.2 for Khaosan:** not confirmed (the official map is geo-blocked here). **Low impact:** the binding limits come from use caps that are the same in both zones (condo 1,000 m² in the plan; office and department store 300 m² and height 16 m in the ordinance; hotels banned by the ordinance; houses exempt from FAR). Only FAR (3 vs 4) and OSR (10 % vs 7.5 %) change, and they rarely bind here. Can be switched later in the rule table.
+2. ✅ Sub-area 1 covers Khaosan: confirmed on the ordinance's annexed map (closed 2026-12-04).
+3. ✅ Amendments: none in the ASA index of BMA area ordinances; not in the 2023 repeal list (closed 2026-12-04).
 4. Road right-of-way widths: **estimated in step 2** (see `site-data-and-stack.md`; Khaosan 14.7 m from its OSM area polygon). Legal ROW (เขตทาง) is not available, so the values are estimates and editable in the app.
 5. The draft 4th-revision plan would rezone Rattanakosin (reported: from ศ. to high-density residential and commercial classes). Worth a "what changes in 2027" note, not modelled.
 
 ## Sources
 - Ministerial Regulation, Bangkok Comprehensive Plan 2013 (full Gazette text): https://download.asa.or.th/03media/04law/cpa/mr56-bma.pdf
-- Outer Rattanakosin ordinance 2530, full text via Silpakorn University Rattanakosin resource: https://resource.lib.su.ac.th/rattanakosin/index.php/overview/2014-10-27-08-51-36/2016-09-01-07-36-31?limitstart=&showall=1
+- Outer Rattanakosin ordinance 2530, **official Royal Gazette scan** (vol. 104 part 56, pp. 108–117, with the annexed map): http://download.asa.or.th/03media/04law/cba/bb/bb30.pdf (copy in `data/bb30.pdf`; index of BMA area ordinances: https://asa.or.th/bb-zonings/)
+- Same ordinance, Silpakorn University web transcription (⚠️ clause 5 numbering off by one from item 12): https://resource.lib.su.ac.th/rattanakosin/index.php/overview/2014-10-27-08-51-36/2016-09-01-07-36-31?limitstart=&showall=1
 - BMA Building Control Ordinance 2544: https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf
 - BMA repeal ordinance 2566: https://download.asa.or.th/03media/04law/cba/bb/bb66.pdf
 - 4th revision status: https://www.nationthailand.com/business/property/40073336, https://plan4bangkok.com/process/

@@ -33,12 +33,12 @@
 | Kraisi Rd | 15.8 | 15 | gap_p25 | 10–20 m |
 | Dinso Rd | 14.5 | 14 | gap_p25 | 10–20 m |
 | Phra Sumen Rd | 23.9 | 23 | gap_p25 | > 20 m: 2 m from the road edge |
-| Ratchadamnoen Klang | 68.7 (forecourts) | 60 ⚠️ | manual guess | > 20 m |
-| Phra Athit Rd | 25.1 (park on one side) | 10 ⚠️ | manual guess | 10–20 m |
+| Ratchadamnoen Klang | 68.7 (forecourts) | 60 | imagery check ✅ (dual carriageway: ≈ 53 m kerb to kerb, building fronts ≈ 70 m apart; `img/roadwidth_ratchadamnoen_klang.jpg`) | > 20 m |
+| Phra Athit Rd | 25.1 (park on one side); 19.9 where built on both sides within 20 m (min 14.5) | 12 ⚠️ | imagery check (carriageway ≈ 9–10 m plus footpaths; river-side buildings sit back in compounds, so the gap overstates; `img/roadwidth_phra_athit.jpg`) | 10–20 m |
 | Soi Ram Buttri, Tani Rd | wide spread (p25 16.6 / 18.2; p75 46 / 58) | gap_p25 floor, ⚠️ | gap_p25 | check on imagery |
 | Unlisted sois / service ways | no estimate | 4 ⚠️ | default | < 6 m: 3 m from the centreline |
 
-Both ⚠️ manual values must be checked against imagery during the build (Esri tiles are reachable; the method is in `scripts/` and the imagery overlay approach is in the transcript).
+The two manual values were checked against Esri imagery on 2026-12-04 (perpendicular gauge with 1 m ticks over z19 tiles). Ratchadamnoen Klang stays 60 m; any value above 20 m gives the same setback class and a 2:1 limit far above 16 m, so the exact figure has no effect. Phra Athit moved from 10 to 12 m (±2 m by eye); it stays in the 10–20 m class, so only the setback changes (1.0 → 1.2 m).
 
   Every width is **user-editable** in the UI and labelled "estimated".
 - **Canals:** Khlong Rop Krung (Bang Lamphu) and Khlong Lot have OSM centrelines and areas, so the canal setback (plan clause 40: 3 m / 6 m) can be detected. Width comes from the water area.

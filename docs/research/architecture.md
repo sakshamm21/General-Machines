@@ -80,7 +80,7 @@ The slice at height z = plot − ⋃ (forbidden strips), where:
 | Openings | along **neighbour edges** with openings: 2 m for storeys 1–2 and ≤ 9 m; **3 m from storey 3 upward OR above 9 m, whichever starts lower**. With default floor heights (ground 3.5 m, upper 3.0 m), storey 3 starts at z = 6.5 m, so 3 m applies above 6.5 m. The threshold follows the floor-height assumptions. | BMA 54 |
 | Clearance | along **all edges**: 1 m (building height ≤ 15 m) or 2 m (> 15 m) | BMA 55 |
 | 2:1 plane | points p where 2·(dist(p, centreline_r) + w_r/2) < z, for every public road r within 60 m (conservative: all roads, not only the nearest) | BMA 49 |
-| Height | nothing above H_max = 16 m (measured from road level, highest point incl. roof) | Ordinance cl. 5(18) |
+| Height | nothing above H_max = 16 m (measured from road level, highest point incl. roof) | Ordinance cl. 5(17) |
 
 The two **building-level regimes** are computed as separate envelopes, because they depend on the whole building:
 - the road-setback class (1 vs 2)
@@ -96,7 +96,7 @@ For type T on plot area A, report each limit and take the minimum:
 | Limit | Formula |
 |---|---|
 | FAR (not houses) | 3 × A |
-| Use cap | condo/apartment 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(13)); shop 300 m² (ordinance 5(14), treating retail as a department store, a conservative reading) and 1,000 m² (plan 31(12)); house: none; hotel: **not permitted** (ordinance 5(4)) |
+| Use cap | condo/apartment 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(12)); shop 300 m² (ordinance 5(13), treating retail as a department store, a conservative reading) and 1,000 m² (plan 31(12)); house: none; hotel: **not permitted** (ordinance 5(4)) |
 | Open space | footprint ≤ A − max(OSR 10 % × GFA, BMA 52: 30 % × A residential / 10 % non-residential) |
 | Envelope | Σ over floors of the slice area at the floor's top (floors stacked until H_max incl. roof) |
 
@@ -120,12 +120,13 @@ Each row: **status · measured value · limit · clause · one-line explanation*
 
 | Check | Rule |
 |---|---|
-| Use permitted | Ordinance 5; plan 31 |
-| GFA ≤ use cap | Plan 31; ordinance 5 |
+| Use permitted | Ordinance 5 (hotel 5(4)); plan 31 |
+| GFA ≤ use cap | Plan 31; ordinance 5(12), 5(13) |
 | FAR ≤ 3 | Plan 31 |
 | Open space ≥ 10 % of GFA; planted ≥ 50 % of open space | Plan 31 |
 | Open space ≥ 30 % / 10 % of land | BMA 52 |
-| Height ≤ 16 m incl. roof | Ordinance 5(18) |
+| Height ≤ 16 m incl. roof | Ordinance 5(17) |
+| Free-standing building, not row units (no new ห้องแถว/ตึกแถว) | Ordinance 5(10) |
 | 2:1 plane at every floor-plate vertex | BMA 49 |
 | Road setback by width class | BMA 50 |
 | Openings distance 2 / 3 m | BMA 54 |
@@ -168,10 +169,10 @@ The checker is **independent of the generators**: it re-measures the final geome
 | Dec 6 ~12:00 | Submit via MCP (2 h buffer); resubmission allowed until the deadline |
 
 ## 13. Assumptions to state in the write-up
-1. Zone ศ.1 (map not verifiable from here).
+1. Zone ศ.1 (map not verifiable from here; low impact, because the use caps that bind are the same in ศ.1 and ศ.2).
 2. Plot edges on roads are the right-of-way line; road widths are estimated from building gaps or polygons (editable).
 3. Flat site at road level.
-4. Hotels: banned for new construction in sub-area 1; reality (existing hotels) is explained by pre-1987 buildings and changes of use.
+4. Hotels: banned for new construction in sub-area 1 (ordinance 5(4)). Existing hotels: buildings and uses from before 1987 may continue (ordinance cl. 10–13), small lodgings may fall outside the Hotel Act, and some may not comply.
 5. Retail is treated as a "department store" for the 300 m² ordinance cap (conservative).
 6. Openings assumed on all neighbour edges unless toggled off.
 7. All roads within 60 m apply the 2:1 rule (conservative vs "nearest road").
