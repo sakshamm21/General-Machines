@@ -57,6 +57,8 @@ export interface AppStore {
   setDrawing(d: boolean): void;
   setBasemap(b: 'vector' | 'satellite'): void;
   clearPlot(): void;
+  /** Call at the start of a vertex drag: records the pre-drag state for undo; then setPlot(ring, { record: false }) per move. */
+  beginGesture(): void;
   undo(): void;
   redo(): void;
 }
@@ -194,6 +196,9 @@ export const useStore = create<AppStore>((set, get) => {
     clearPlot() {
       set({ presetId: null });
       commit({ ...get().state, plot: [], edges: [] });
+    },
+    beginGesture() {
+      set({ past: [...get().past.slice(-49), get().state], future: [] });
     },
     undo() {
       const { past, state, future } = get();
