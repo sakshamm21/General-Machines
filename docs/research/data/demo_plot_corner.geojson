@@ -1,0 +1,88 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Corner site: Khaosan Rd x Tanao Rd x Soi Damnoen Klang Nuea",
+    "source": "convex hull of OSM building ways 134008757, 1510184028, 1510184375, 1510184374, 1510184373 (OSM extract 2026-12-04), simplified 0.3 m",
+    "assumption": "the five existing buildings (4 shophouses + S.P. Silver) and the 1.6 m passage between them are assembled into one site",
+    "area_m2": 588.1,
+    "perimeter_m": 103.3,
+    "edges_ccw_from_first_vertex": [
+     {
+      "edge": 0,
+      "kind": "Tanao",
+      "length_m": 8.33,
+      "road_width_m": 11.0
+     },
+     {
+      "edge": 1,
+      "kind": "Tanao",
+      "length_m": 6.36,
+      "road_width_m": 11.0
+     },
+     {
+      "edge": 2,
+      "kind": "Khaosan",
+      "length_m": 30.74,
+      "road_width_m": 14.7
+     },
+     {
+      "edge": 3,
+      "kind": "neighbour",
+      "length_m": 20.54,
+      "road_width_m": null
+     },
+     {
+      "edge": 4,
+      "kind": "Soi",
+      "length_m": 20.21,
+      "road_width_m": 5.0
+     },
+     {
+      "edge": 5,
+      "kind": "Soi",
+      "length_m": 17.08,
+      "road_width_m": 5.0
+     }
+    ]
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.4989745,
+       13.7579177
+      ],
+      [
+       100.498984,
+       13.7579925
+      ],
+      [
+       100.498953,
+       13.7580414
+      ],
+      [
+       100.4986956,
+       13.7581595
+      ],
+      [
+       100.4986365,
+       13.757983
+      ],
+      [
+       100.4988181,
+       13.7579397
+      ],
+      [
+       100.4989745,
+       13.7579177
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

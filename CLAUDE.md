@@ -19,7 +19,7 @@ Everything updates live. Judged on thinking, working with AI, execution ("we wil
 4. `docs/research/site-data-and-stack.md`: data sources, quality audit, road widths, stack
 
 ## Stack (decided)
-Vite + React + TypeScript, Zustand · MapLibre GL JS + OpenFreeMap (no API key) · terra-draw (plot drawing) · clipper2 (polygon booleans/offsets) · Three.js custom layer (envelope + designs) · Vitest + Playwright · deploy on **Vercel** · public GitHub repo.
+Vite + React + TypeScript, Zustand · MapLibre GL JS + OpenFreeMap (no API key) · terra-draw (plot drawing) · a synchronous pure-JS Clipper port (booleans/offsets; pick and pin at scaffold, no WASM) · **MapLibre `fill-extrusion`** for the envelope and designs (Three.js only as optional polish) · osmtogeojson in the pipeline · Vitest + Playwright · deploy on **Vercel** · public GitHub repo.
 
 ## Hard rules for agents
 - **Never commit or print secrets.** The candidate's MCP access key and personal PDF link are secret, and the candidate's email and phone stay out of the repo (it's public).
@@ -32,7 +32,7 @@ Vite + React + TypeScript, Zustand · MapLibre GL JS + OpenFreeMap (no API key) 
 
 ## Data
 - Raw OSM extract (bbox 100.4905,13.7535 to 100.5040,13.7650): `docs/research/data/osm_khaosan_bbox_2026-12-04.json`
-- Demo plot: `docs/research/data/demo_plot.geojson` (vacant lot, 2,022.9 m²)
+- Presets: `docs/research/data/demo_plot_corner.geojson` (default: Khaosan × Tanao corner site, 588.1 m²) and `docs/research/data/demo_plot.geojson` (vacant lot, 2,022.9 m², landlocked)
 - Legal texts (Thai, PDFs + extracted text): `docs/research/data/` and `docs/research/data/text/`
 - The offline pipeline (to be written in `pipeline/`) turns the OSM extract into `public/data/*.geojson`.
 

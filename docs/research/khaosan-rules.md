@@ -82,20 +82,20 @@ Other clauses (official text):
 ## 4. Layer C: BMA Building Control Ordinance 2001
 
 Definitions:
-- Building height = vertical distance from road level to the **highest part** of the building (clause 5(7)).
+- Building height = vertical distance from road level to the **highest part** of the building (clause 5(7): วัดตามแนวดิ่งจากระดับถนนขึ้นไปถึงส่วนของอาคารที่สูงที่สุด). This general definition applies to clauses 49–55 and matches the ordinance's 16 m measurement.
 - High-rise (อาคารสูง) = ≥ 23 m, **so it can't occur here** (16 m cap).
-- Large building (อาคารขนาดใหญ่) = > 2,000 m², or ≥ 15 m tall **and** > 1,000 m² (flat roof measured to the roof deck; gable or hip roof to the top of the highest wall).
+- Large building (อาคารขนาดใหญ่) = > 2,000 m², or ≥ 15 m tall **and** > 1,000 m². **Its own height rule** (def. 101, also def. 110 for high-rise): from ground level to the roof deck (flat roof) or the top of the top-storey wall (gable or hip roof). So the large-building test uses a different height from the 16 m cap.
 
 Envelope rules (chapter 5):
 
 | Clause | Rule |
 |---|---|
-| 49 | Height at any point ≤ **2 × horizontal distance** from that point, perpendicular, to the **opposite edge** of the nearest public road. This is a sloped plane. |
+| 49 | Height at any point ≤ **2 × horizontal distance** from that point, perpendicular, to the **opposite edge** of the public road nearest the building (ถนนสาธารณะที่อยู่ใกล้อาคารนั้นที่สุด). A sloped plane. ¶2 (roads ≥ 80 m wide) doesn't apply here. **In this area it barely binds:** with the 16 m cap and the clause 50 setbacks it cuts in only on lanes under about 4 m, by less than 1 m. |
 | 50 ¶1 | Road < 6 m wide: set back ≥ **3 m from the road centreline** (all buildings) |
-| 50 ¶2 | For buildings > 2 storeys or > 8 m, large buildings, shophouses, commercial and public buildings (**exempt: residential "≤ 3 storeys or ≤ 10 m" and ≤ 1,000 m²**; Thai: สูงไม่เกิน 3 ชั้นหรือไม่เกิน 10 เมตร และพื้นที่ไม่เกิน 1,000 ตารางเมตร): road < 10 m → **6 m from centreline**; 10–20 m → **width/10 from the road edge**; > 20 m → **2 m from the road edge** |
-| 51 | Corner plot on roads 3–8 m wide with an angle < 135° → 4 m corner splay |
+| 50 ¶2 | For buildings > 2 storeys or > 8 m, large buildings, shophouses, commercial and public buildings (**exempt: residential "≤ 3 storeys or ≤ 10 m" and ≤ 1,000 m²**; Thai: สูงไม่เกิน 3 ชั้นหรือไม่เกิน 10 เมตร และพื้นที่ไม่เกิน 1,000 ตารางเมตร): road < 10 m → **6 m from centreline**; 10–20 m → **width/10 from the road edge**; > 20 m → **2 m from the road edge**. The tool reads the exemption **strictly** (≤ 3 storeys *and* ≤ 10 m), so it doesn't depend on how "หรือ" is read (HANDOFF D19). |
+| 51 | Land at the corner of public roads 3–8 m wide with an angle < 135°: fences and walls must cut the corner with a splay of ≥ 4 m at equal angles to both road lines, and no fence, wall or part of the building may project into the splayed area. The text doesn't say whether one or both roads must be 3–8 m; the tool applies it when **at least one** is (conservative, HANDOFF D20), at all heights. |
 | 52 | Open space: residential **≥ 30 % of land**; non-residential ≥ 10 % (30 % if it includes housing) |
-| 52(6)/53 | Interpretation: buildings **not** on a public road need a 6 m (≤ 3 storeys) or 12 m front open space. Buildings on a public road need > 1/8 of the perimeter facing it, within 20 m. |
+| 52(6)/53 | Buildings **not** on a public road need a 6 m (≤ 3 storeys) or 12 m front open space. Clause 53: a building on a public way (exempt from 52(3) and 52(6)) must have its side abutting the public way **longer than 1/8 of the perimeter of the building's outer plan** (เส้นรอบรูปของแผนผังภายนอกของอาคาร), and that side must be within 20 m of the public way. Measured on the **building**, not the plot. |
 | 54 | Openings (windows, doors, vents, balcony edges): ≥ **2 m** from a private boundary up to storey 2 / 9 m; ≥ **3 m** at storey 3+ or above 9 m |
 | 55 | Clear space all round: ≥ **1 m** if height ≤ 15 m; ≥ **2 m** if > 15 m |
 

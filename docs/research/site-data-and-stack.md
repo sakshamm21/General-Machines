@@ -36,18 +36,26 @@
 | Ratchadamnoen Klang | 68.7 (forecourts) | 60 | imagery check ✅ (dual carriageway: ≈ 53 m kerb to kerb, building fronts ≈ 70 m apart; `img/roadwidth_ratchadamnoen_klang.jpg`) | > 20 m |
 | Phra Athit Rd | 25.1 (park on one side); 19.9 where built on both sides within 20 m (min 14.5) | 12 ⚠️ | imagery check (carriageway ≈ 9–10 m plus footpaths; river-side buildings sit back in compounds, so the gap overstates; `img/roadwidth_phra_athit.jpg`) | 10–20 m |
 | Soi Ram Buttri, Tani Rd | wide spread (p25 16.6 / 18.2; p75 46 / 58) | gap_p25 floor, ⚠️ | gap_p25 | check on imagery |
+| Soi Damnoen Klang Nuea (south edge of preset 1) | 5.4–7.0 along the preset plot | 5 ⚠️ | gap, low end, floored | < 6 m: 3 m from the centreline (¶1); class 2: 6 m |
 | Unlisted sois / service ways | no estimate | 4 ⚠️ | default | < 6 m: 3 m from the centreline |
+
+**Which ways are public roads at all** (review R1, `architecture.md` §3): primary/secondary/tertiary (+ links), unclassified, residential, living_street, named pedestrian lines, and `service=alley` or named service ways that aren't private. Driveways (44), parking aisles (47), footways (485), paths, steps and `area=yes` rings are not, unless the user tags a plot edge as a road. Ratchadamnoen Klang is mapped as 15 one-way carriageway pieces; the pipeline merges them into one centreline carrying the 60 m width.
 
 The two manual values were checked against Esri imagery on 2026-12-04 (perpendicular gauge with 1 m ticks over z19 tiles). Ratchadamnoen Klang stays 60 m; any value above 20 m gives the same setback class and a 2:1 limit far above 16 m, so the exact figure has no effect. Phra Athit moved from 10 to 12 m (±2 m by eye); it stays in the 10–20 m class, so only the setback changes (1.0 → 1.2 m).
 
   Every width is **user-editable** in the UI and labelled "estimated".
 - **Canals:** Khlong Rop Krung (Bang Lamphu) and Khlong Lot have OSM centrelines and areas, so the canal setback (plan clause 40: 3 m / 6 m) can be detected. Width comes from the water area.
 
-### Default demo plot
+### Demo plots (presets)
+**Preset 1, default: Khaosan × Tanao corner site** (`data/demo_plot_corner.geojson`, HANDOFF D22)
+- 588.1 m² at the east end of Khaosan, bounded by Khaosan Rd (N), Tanao Rd (E), Soi Damnoen Klang Nuea (S) and a party wall (W).
+- Built from five real OSM footprints: four 5-storey shophouses and the S.P. Silver building (ways 134008757, 1510184028, 1510184375, 1510184374, 1510184373). Assumption: they're assembled into one site; the hull also takes in the 1.6 m passage between them.
+- Why it's the default: three road frontages with three different setback classes (1.47 m, 1.10 m and 3.5 m on the 5 m soi) visibly cut the envelope; the soi width can be edited to show the class jump and, below 4 m, the 2:1 chamfer.
+- Imagery check: `img/demo_plot_corner.jpg`.
+
+**Preset 2: vacant lot, landlocked** (`data/demo_plot.geojson`)
 - OSM way **1510189893** (`landuse=grass`): a **vacant lot of 2,023 m² (1.26 rai)** on the south side of Khaosan Road, centre about 13.75860, 100.49708. It has 8 vertices, so it's irregular.
-- **It's about 10 m behind Khaosan Road** (street-front shophouses in between); no road touches it in OSM.
-- **Assumption (confirmed by the candidate):** the developer also controls the frontage strip to Khaosan. The demo opens with the Khaosan-facing edge marked "frontage via assumed access strip" and a visible label. In the UI, the user picks the frontage edge and its road; the checklist flags "no direct public-road frontage" for landlocked plots.
-- **Second preset (to pick in milestone 1):** a real plot that fronts Khaosan Road directly, one click away, so reviewers see a case with no assumption.
+- **It's about 10 m behind Khaosan Road** (street-front shophouses in between); no road touches it in OSM. Shown honestly as landlocked: no road edge, and the checklist flags "no direct public-road frontage" (BMA 52(6)/53).
 
 ## 2. Stack
 
@@ -57,8 +65,8 @@ The two manual values were checked against Esri imagery on 2026-12-04 (perpendic
 | Map | **MapLibre GL JS** + OpenFreeMap style | Open source, no keys or quotas, WebGL; renders a real basemap with 3D extrusions |
 | Context buildings | Pre-processed OSM GeoJSON (about 1 MB) → MapLibre `fill-extrusion` | About 3k buildings at 60 fps; colour shows measured vs estimated height |
 | Plot drawing | **terra-draw** (MapLibre adapter) | Any polygon shape; drag vertices to fire live updates |
-| Geometry engine | Pure TS in local metric coordinates (tangent plane at the site, error < 1 cm over 1 km); **clipper2** for robust polygon booleans and offsets | Per-edge setbacks (front ≠ side ≠ canal) on concave plots = plot minus a union of edge strips. That works for any shape, which a uniform offset doesn't |
-| Envelope and designs render | **Three.js** in a MapLibre custom layer | True sloped 2:1 planes, translucent envelope with edges, floor lines on the massing; `fill-extrusion` can't do slopes |
+| Geometry engine | Pure TS in local metric coordinates (tangent plane at the site, error < 1 cm over 1 km); a **synchronous pure-JS Clipper port** (Clipper2 TS port or Clipper1 `clipper-lib`; pick and pin at scaffold) for booleans and offsets; no WASM | Per-edge setbacks (front ≠ side ≠ canal) on concave plots = plot minus a union of **round-ended** edge strips, exact at inward corners. That works for any shape, which a uniform offset doesn't |
+| Envelope and designs render | **MapLibre `fill-extrusion`** (bands with base/height; design floors over thin slabs); Three.js custom layer only as optional polish (HANDOFF D17) | The 2:1 slope almost never appears here (16 m cap + setbacks), so flat bands suffice; no custom WebGL layer means no precision, shared-state or GPU-memory risks |
 | Rules | Data-driven rule table (JSON) with **clause citations** → checklist rows: value vs limit, pass/fail, source; "binding constraint" highlighted | Easy to audit, and to swap zones (ศ.2 or the 2027 plan) later |
 | Tests | Vitest unit tests on the rules and geometry (worked examples from the research notes); Playwright smoke test and screenshot | "We will try to break it" |
 | Hosting | Static build on **Vercel** (connector available) or GitHub Pages; public GitHub repo | The live link must be open to anyone |
