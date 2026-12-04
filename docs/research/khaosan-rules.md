@@ -24,7 +24,7 @@ Khaosan is in a ศ (conservation) zone. ⚠️ **ศ.1 or ศ.2 is not yet conf
 | Purpose | conservation + tourism | conservation + commerce/services/tourism |
 | Max FAR (all floors of all buildings ÷ site area) | **3 : 1** | **4 : 1** |
 | Min OSR (uncovered open space ÷ **total floor area**) | **10 %** | **7.5 %** |
-| Permeable/planted | ≥ 50 % "ของพื้นที่ว่าง" (of the open space). ⚠️ Whether that is the open space provided or the OSR-required amount is not stated; see HANDOFF P3 | same |
+| Permeable/planted | ≥ 50 % "ของพื้นที่ว่าง" (of the open space). The text doesn't say whether that is the open space provided or the OSR-required amount; the tool uses the open space provided (stricter, HANDOFF D28) | same |
 | Multi-family residential (อาคารอยู่อาศัยรวม: condo/apartment) | **banned if total floor area > 1,000 m²** | **banned if > 1,000 m²** |
 | Hotel | banned if > 50 rooms | banned if > 80 rooms |
 | Commercial (พาณิชยกรรม) | banned if > 1,000 m² of operating area (31(12)) | banned if > 1,000 m², except up to 2,000 m² on a road with ≥ 16 m ROW (32(12); access test in clause 36(3)). ✅ re-read 2026-12-04. In sub-area 1 the ≥ 16 m roads are Ratchadamnoen Klang, Phra Sumen and Chakrabongse, so **this is the one use cap the ศ.1/ศ.2 switch changes** |

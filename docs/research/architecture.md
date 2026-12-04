@@ -5,7 +5,7 @@ Clock: started 2026-12-04 14:00 UTC, **deadline 2026-12-06 14:00 UTC**.
 
 Revised 2026-12-04 ~16:00 UTC after an external review of this plan. Tags like **(R3)** point to the review item that caused a change; the decision log is in `docs/HANDOFF.md` (D17–D25).
 
-Second review 2026-12-04 ~17:00 UTC (clauses re-read in the Thai texts, corner-site numbers re-run). Tags like **(V3)** point to items in `docs/HANDOFF.md` → "Second review"; proposed decisions are P1–P4 there.
+Second review 2026-12-04 ~17:00 UTC (clauses re-read in the Thai texts, corner-site numbers re-run). Tags like **(V3)** point to items in `docs/HANDOFF.md` → "Second review"; decisions P1–P4 were accepted as D26–D29.
 
 ## 1. Shape of the app
 
@@ -184,7 +184,7 @@ Each row: **status · measured value · limit · clause · one-line explanation*
 | GFA ≤ use cap | Plan 31; ordinance 5(12) |
 | FAR ≤ 3 (ศ.2: 4) | Plan 31 / 32 |
 | Open space ≥ 10 % of GFA (ศ.2: 7.5 %) | Plan 31 / 32 |
-| Planted zone ≥ 50 % of the open space, measured on `plantedZone`. ⚠️ Reading pending (P3): the text says "ร้อยละห้าสิบของพื้นที่ว่าง" (50 % of *the open space*), which can mean the open space provided (A − F, stricter) or the OSR-required amount; the plan so far used the required amount | Plan 31 |
+| Planted zone ≥ 50 % of the open space, measured on `plantedZone`. Reading decided (D28): 50 % of the open space **provided** (A − F); the row also shows the OSR-required figure. The text says "ร้อยละห้าสิบของพื้นที่ว่าง" (50 % of *the open space*), which can mean the open space provided (A − F, stricter) or the OSR-required amount; the plan so far used the required amount | Plan 31 |
 | Open space ≥ 30 % / 10 % of land | BMA 52 |
 | Height ≤ 16 m to the highest point (parapet / ridge) | Ordinance 5(17); BMA def. 5(7) |
 | Free-standing building, not row units (no new ห้องแถว/ตึกแถว) | Ordinance 5(10) |

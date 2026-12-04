@@ -41,6 +41,10 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 | D23 | **ศ.1 / ศ.2 switch** in the UI; no "no 16 m cap" scenario | Review R11: turns the one unconfirmed fact into a feature; a no-cap mode would show something that isn't law |
 | D24 | **Schedule:** M1 de-risk → M2 engine → M3 vertical slice (submittable, Dec 5 12:00 UTC) → 8 h rest → M4 depth → M5 write-up block → submit by Dec 6 10:00–12:00 UTC | Candidate adopted review R13 |
 | D25 | **Engine corrections from the review:** capsule (round-end) edge strips for exact distances at reflex corners (R3); sync pure-JS Clipper port (R3); road-facing test in edge classification (R2); setbacks measured from the plot's road edge (R7.3); coupled open-space capacity + honest planted zone + one GFA convention (R6); computed floor count (R7.2); front-anchored, guarded generators that may return `infeasible` (R9); one residential type (R9.3); BMA 53 measured on the building (R8.2); façade-facing openings check (R8.5); three regimes R1–R3 (R12) | All in `architecture.md` §3–§11 |
+| D26 | BMA 52(7) rear walkway (shop, office): 2 m along every neighbour edge | Candidate accepted P1, 2026-12-04: conservative where a corner plot has no single rear |
+| D27 | Scheme A low-rise variant may use a 3.0 m ground floor to stay ≤ 10 m (class 1 setbacks) | Candidate accepted P2: otherwise the clause 50 exemption never applies at the defaults |
+| D28 | Planted share = 50 % of the open space provided (A − F); the checklist also shows the OSR-required figure | Candidate accepted P3: the literal text, stricter |
+| D29 | Houses keep the 1 m clearance (no BMA 55/56 exemption for houses ≤ 300 m²) | Candidate accepted P4: conservative, stated in the write-up |
 
 ## Second review (2026-12-04 ~17:00 UTC)
 Every rule clause the engine uses was re-read in the Thai texts in `research/data/text/`, and the corner-site fixtures were re-run (shapely, local transverse Mercator): R1 489.2, R2 387.1, R3 348.5 m² against 488.8 / 386.7 / 348.1 in §14a, all within 0.1 %, so the fixtures stand. Changes are tagged (V*n*) in `architecture.md` and `khaosan-rules.md`.
@@ -61,8 +65,8 @@ Every rule clause the engine uses was re-read in the Thai texts in `research/dat
 
 Also noted, no change needed: the plan's commercial and office caps are "operating area" (พื้นที่ประกอบการ) in the law; applying them to GFA is conservative (assumption 14). Plan clause 40 strictly binds only land mapped ล.2/ล.3 on the open-space map; applying the canal strip to any canal plot is conservative. The OSM API `map.json` returns relations whose members may be cut at the bbox edge; `osmtogeojson` may drop or close them oddly, so check the 9 building relations after the pipeline runs. Pin `terra-draw-maplibre-gl-adapter` to a version built for the pinned MapLibre major. M1 to M3 is about 20 hours before the first rest block; a short sleep between M2 and M3 costs less than a tired M3.
 
-**Proposed decisions (the candidate's call; the docs use the recommended option until told otherwise):**
-| # | Question | Recommended |
+**Decisions P1–P4: the candidate accepted all four recommended options, 2026-12-04 16:47 UTC (logged as D26–D29).**
+| # | Question | Decided |
 |---|---|---|
 | P1 | Where does the 2 m rear walkway (BMA 52(7)) go on a corner plot with no single rear? | Every neighbour edge (conservative). Alternative: only the neighbour edge farthest from the main road |
 | P2 | May Scheme A use a 3.0 m ground floor to stay ≤ 10 m and get class 1 setbacks? | Yes, and the card says so. Otherwise the clause 50 exemption is never used at the defaults |
@@ -83,7 +87,7 @@ Also noted, no change needed: the plan's commercial and office caps are "operati
 4. ✅ Readings, demo plot and review items: decided by the candidate (D13, D13b, D13c, D17, D22–D24).
 5. ⚠️ Soi Damnoen Klang Nuea width 5 m is a building-gap estimate (5.4–7.0 m); check on imagery during M1 if time.
 6. ⚠️ Pick and pin the synchronous Clipper port at scaffold time; record it in CLAUDE.md.
-6b. ⚠️ Candidate to confirm P1–P4 (second review, above).
+6b. ✅ P1–P4 accepted by the candidate (D26–D29).
 7. Not modelled (state in write-up): parking layout, fire code, EIA, FAR bonuses, the 2027 draft plan, plan clause 40's 2 m strip on listed roads.
 
 ## Submission checklist (from the brief §5–6), for later
