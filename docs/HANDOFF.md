@@ -1,0 +1,79 @@
+# Hand-off: research & planning → build
+
+Written at the end of the first (research and planning) session, 2026-12-04 ~15:00 UTC. **About 47 h left; deadline 2026-12-06 14:00:34 UTC.**
+
+## Status
+| Step | Status | Output |
+|---|---|---|
+| 0. Connect to MCP server, read brief, start clock | ✅ done 14:00 UTC | `docs/brief.md` (secrets removed) |
+| 1. Research the rules for Khaosan Road | ✅ done | `research/khaosan-rules.md` |
+| 2. Site data + stack | ✅ done | `research/site-data-and-stack.md`, `research/data/`, `research/scripts/`, `research/img/` |
+| 3. Architecture plan | ✅ done (re-checked, fixtures verified) | `research/architecture.md` |
+| 4. Build: milestone 1 (scaffold, Vercel shell, data pipeline, map + 3D context, plot drawing) | ⏭ **next** | |
+
+## Decision log (what was decided and why)
+| # | Decision | Why |
+|---|---|---|
+| D1 | Area: Khaosan Road (Talat Yot, Phra Nakhon) | Candidate's choice (visited Bangkok); a dense heritage area makes the rules interesting |
+| D2 | Model the **2013** comprehensive plan, not the 2026 draft | The draft closed objections 9 Nov 2026 and is expected to take effect around late 2027, so it isn't law yet |
+| D3 | Zone **ศ.1** | The official map is geo-blocked from the research environment; ศ.1 is the stricter of ศ.1/ศ.2. Candidate confirmed. |
+| D4 | Khaosan is in **sub-area 1** of the Outer Rattanakosin ordinance 2530 | From the ordinance's boundary description (canal/Phra Sumen, river, Ratchadamnoen Klang, Chao Fa Rd) |
+| D5 | Ordinance still in force | Checked against the BMA 2023 repeal ordinance (11 repealed; this one isn't among them). No amendment found. |
+| D6 | Hotels: not permitted for new buildings | Ordinance cl. 5(4). The many existing Khaosan hotels are explained by pre-1987 buildings or changes of use (assumption) |
+| D7 | OSM only for buildings; Overture ML footprints rejected | The imagery overlay shows ML false positives on a vacant lot and a car park (`research/img/overture_ml_false_positives.jpg`) |
+| D8 | Heights: OSM levels where present (22 %), otherwise kNN estimate, shown visibly as estimated | Only 1 building has `height`; Overture adds no heights |
+| D9 | Road widths: polygon width, else floor(p25 building gap), else manual ⚠️; user-editable | No `width` tags on key roads; Khaosan validated (polygon 14.7 m vs p25 15.9 m vs median 23.3 m) |
+| D10 | No runtime calls to Thai government servers | They geo-block foreign IPs (403 / connection reset) |
+| D11 | Stack: Vite+React+TS, MapLibre+OpenFreeMap, terra-draw, clipper2, Three.js; Vercel | Candidate confirmed React and Vercel (hosts other projects there) |
+| D12 | Envelope as 0.25 m slices → bands; two building-level regimes (setback class; ≤ 15 m vs > 15 m) | Handles the sloped 2:1 plane on any concave plot; rules that depend on the whole building can't be per-slice |
+| D13 | Conservative readings: retail = "department store" (300 m² cap); 2:1 applied for all roads within 60 m; openings assumed on all neighbour edges | Stated as assumptions; candidate asked to confirm (not yet answered; treat as default) |
+| D14 | Default demo plot = the real vacant lot behind Khaosan's south side (OSM way 1510189893, 2,022.9 m²) | A real developable, irregular site; landlocked, so a frontage assumption is needed |
+
+## Corrections made during the re-check (keep them in mind)
+- BMA cl. 54 openings: **3 m applies from storey 3 upward OR above 9 m**, whichever starts lower (default floors: from 6.5 m). Fixed in `architecture.md` §5.
+- The demo-lot envelope example was illustrative and wrong (≈ 4,900 m²). The computed value is **6,207 m²** (4 storeys). The verified fixtures are in `architecture.md` §14.
+- Road-width seed table made consistent with the stated rule (`site-data-and-stack.md`).
+
+## Open items (carry into the build)
+1. ⚠️ ศ.1 vs ศ.2: if the candidate can check the Department of Lands LandsMaps or BMA city-plan map from their own browser, update D3.
+2. ⚠️ Confirm Khaosan lies in ordinance sub-area 1 against the ordinance map (not available online here).
+3. ⚠️ Two manual road widths (Ratchadamnoen Klang 60 m, Phra Athit 10 m) need an imagery check.
+4. D13 conservative readings: awaiting the candidate's confirmation.
+5. Not modelled (state in write-up): parking layout, fire code, EIA, FAR bonuses, the 2027 draft plan.
+
+## Submission checklist (from the brief §5–6), for later
+One public doc with 7 parts in order:
+1. Live link (Vercel)
+2. Repo (this, public)
+3. One-pager (**candidate writes**)
+4. Transcripts: this research session first, plus 1–2 more research/planning sessions, and a note on what the AI missed (**candidate writes the note**)
+5. Setup answers (**candidate**)
+6. Best project link
+7. About you, plus résumé link
+
+Then `submit_application` via the MCP server with the candidate's details. The server opens doc_url, live_url, repo_url and resume_url, and rejects sign-in-walled links. Plan to submit by ~12:00 UTC Dec 6.
+
+## Candidate moments worth noting for the transcript note (facts only; the note itself is the candidate's to write)
+- Assumed initially that a 1987 ordinance applied; it was only confirmed by reading the 2023 repeal list.
+- The ordinance bans hotels, yet Khaosan is full of them: a contradiction surfaced and resolved by assumption.
+- OSR is divided by *floor area*, not land area.
+- Overture "more buildings" looked like an upgrade; the imagery overlay showed false positives.
+- Median building gap overstated Khaosan's width (23.3 m vs 14.7 m).
+- Clause 54 simplified wrongly in the first architecture draft (caught in the re-check).
+
+## File index
+```
+CLAUDE.md                      agent bootstrap (auto-loaded by Claude Code)
+docs/brief.md                  assignment brief, verbatim (secrets removed)
+docs/HANDOFF.md                this file
+docs/research/khaosan-rules.md         rules + clauses + sources
+docs/research/site-data-and-stack.md   data audit, road widths, stack
+docs/research/architecture.md          build plan + verified fixtures (§14)
+docs/research/data/            OSM extract, Overture parquet (rejected, kept for evidence), legal PDFs, demo_plot.geojson
+docs/research/data/text/       extracted Thai legal texts (grep-able; the 2544 text has PDF vowel-mark loss)
+docs/research/scripts/         audit.py (data quality), roadwidth.py (gap-based width estimate)
+docs/research/img/             OSM-over-imagery checks (imagery © Esri, Maxar, Earthstar Geographics)
+```
+
+## Opening prompt for the next (coding) session
+> Read CLAUDE.md and docs/HANDOFF.md, then docs/research/architecture.md. Build milestone 1: scaffold Vite + React + TS, deploy the empty shell to Vercel, write `pipeline/build-site-data.ts` from the OSM extract (buildings with kNN heights, roads with seeded widths, canals, sub-area 1 boundary, demo plot), render the MapLibre map with 3D context buildings, and add terra-draw plot drawing. Stop and show me before starting the envelope engine.

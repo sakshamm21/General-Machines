@@ -1,0 +1,71 @@
+# Step 2: Site data and stack (decisions)
+
+2026-12-04. Zone decision: **ศ.1** (the stricter of the two; the official map can't be reached from this environment).
+
+## 1. Site data: what was tried, what was found
+
+| Source | Access from here | Finding | Decision |
+|---|---|---|---|
+| Overpass API (overpass-api.de and 2 mirrors) | ❌ main server: connection reset ×2; mirrors: server-side DB error | n/a | Use the OSM API instead |
+| OSM API `map.json` (bbox 100.4905,13.7535 to 100.5040,13.7650) | ✅ 7.3 MB | 2,939 buildings, 1,086 highway ways, canals | **Primary source** (ODbL, attribution required) |
+| Overture Maps buildings 2026-11-18 (via DuckDB, anonymous S3) | ✅ | 3,918 footprints (+901 Google ML, +194 Microsoft ML) but **no extra heights** | **Rejected the ML footprints:** imagery overlay shows false positives on a vacant lot and a car park (`img/overture_ml_false_positives.jpg`) |
+| Esri World Imagery z19 | ✅ | OSM footprints align with imagery to about 1–2 m (`img/osm_over_imagery_khaosan.jpg`) | Used for validation; optional satellite toggle in the app, with attribution |
+| OpenFreeMap vector tiles (style `liberty`) | ✅ no API key | Basemap; its 3D buildings come from the same OSM data | Basemap, with its building layer hidden (we draw our own) |
+| BMA / DOL government GIS | ❌ geo-blocked (403 or reset) | n/a | Rules and zone data **bundled in the app**, no live government calls |
+
+### Data quality
+- **Heights:** 1 building with `height`, **22 % with `building:levels`** (mostly 2–5 floors). The other 78 % must be estimated.
+  - Plan: height = levels × 3.3 m where known. Otherwise take the median levels of the k nearest buildings with known levels, plus a type default (house 2, commercial/retail 3, temple: single tall storey).
+  - **Estimated buildings are rendered in a lighter tone** and the legend says so.
+- **Road widths:** 33 of 1,086 ways have `width`; **none of the key roads do.**
+  - Method: perpendicular rays to the first building on each side, every 5 m (`scripts/roadwidth.py`). The building gap is an **upper bound** on the legal right-of-way (เขตทาง), so use the **25th percentile**.
+  - Check: Khaosan's OSM pedestrian-area polygon gives **14.7 m** (width ≈ 2 × area ÷ perimeter) against a 25th-percentile gap of 15.9 m and a median of 23.3 m. That supports p25 over the median.
+  - The method fails where one side is open space (Phra Athit next to the park), so those roads are set by hand.
+
+**Seed rule:** (1) OSM area-polygon width where one exists; else (2) the 25th-percentile building gap, rounded down to the metre; except (3) where the gap method fails (open space on one side), a manual value flagged ⚠️.
+
+| Road | p25 gap (m) | Seed width (m) | Source | Rule class (BMA clause 50) |
+|---|---|---|---|---|
+| Khao San Road | 15.9 | **14.7** | polygon | 10–20 m: setback width ÷ 10 = 1.47 m from the road edge |
+| Chakrabongse Rd | 17.7 | 17 | gap_p25 | 10–20 m |
+| Tanao Rd | 11.9 | 11 | gap_p25 | 10–20 m |
+| Ram Buttri Rd | 15.0 | 15 | gap_p25 | 10–20 m |
+| Kraisi Rd | 15.8 | 15 | gap_p25 | 10–20 m |
+| Dinso Rd | 14.5 | 14 | gap_p25 | 10–20 m |
+| Phra Sumen Rd | 23.9 | 23 | gap_p25 | > 20 m: 2 m from the road edge |
+| Ratchadamnoen Klang | 68.7 (forecourts) | 60 ⚠️ | manual guess | > 20 m |
+| Phra Athit Rd | 25.1 (park on one side) | 10 ⚠️ | manual guess | 10–20 m |
+| Soi Ram Buttri, Tani Rd | wide spread (p25 16.6 / 18.2; p75 46 / 58) | gap_p25 floor, ⚠️ | gap_p25 | check on imagery |
+| Unlisted sois / service ways | no estimate | 4 ⚠️ | default | < 6 m: 3 m from the centreline |
+
+Both ⚠️ manual values must be checked against imagery during the build (Esri tiles are reachable; the method is in `scripts/` and the imagery overlay approach is in the transcript).
+
+  Every width is **user-editable** in the UI and labelled "estimated".
+- **Canals:** Khlong Rop Krung (Bang Lamphu) and Khlong Lot have OSM centrelines and areas, so the canal setback (plan clause 40: 3 m / 6 m) can be detected. Width comes from the water area.
+
+### Default demo plot
+- OSM way **1510189893** (`landuse=grass`): a **vacant lot of 2,023 m² (1.26 rai)** on the south side of Khaosan Road, centre about 13.75860, 100.49708. It has 8 vertices, so it's irregular.
+- **It's about 10 m behind Khaosan Road** (street-front shophouses in between); no road touches it in OSM.
+- **Assumption:** the developer also controls the frontage strip to Khaosan. In the UI, the user picks the frontage edge and its road; the checklist flags "no direct public-road frontage" for landlocked plots.
+
+## 2. Stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| App | **Vite + TypeScript + React**, Zustand for state | Fast builds and a mature ecosystem; the UI has many linked panels (inputs, rules, designs, checklist) |
+| Map | **MapLibre GL JS** + OpenFreeMap style | Open source, no keys or quotas, WebGL; renders a real basemap with 3D extrusions |
+| Context buildings | Pre-processed OSM GeoJSON (about 1 MB) → MapLibre `fill-extrusion` | About 3k buildings at 60 fps; colour shows measured vs estimated height |
+| Plot drawing | **terra-draw** (MapLibre adapter) | Any polygon shape; drag vertices to fire live updates |
+| Geometry engine | Pure TS in local metric coordinates (tangent plane at the site, error < 1 cm over 1 km); **clipper2** for robust polygon booleans and offsets | Per-edge setbacks (front ≠ side ≠ canal) on concave plots = plot minus a union of edge strips. That works for any shape, which a uniform offset doesn't |
+| Envelope and designs render | **Three.js** in a MapLibre custom layer | True sloped 2:1 planes, translucent envelope with edges, floor lines on the massing; `fill-extrusion` can't do slopes |
+| Rules | Data-driven rule table (JSON) with **clause citations** → checklist rows: value vs limit, pass/fail, source; "binding constraint" highlighted | Easy to audit, and to swap zones (ศ.2 or the 2027 plan) later |
+| Tests | Vitest unit tests on the rules and geometry (worked examples from the research notes); Playwright smoke test and screenshot | "We will try to break it" |
+| Hosting | Static build on **Vercel** (connector available) or GitHub Pages; public GitHub repo | The live link must be open to anyone |
+
+Attribution in the UI: © OpenStreetMap contributors (ODbL), OpenFreeMap / OpenMapTiles, Esri World Imagery (when toggled).
+
+## 3. Open items carried forward
+1. Envelope algorithm details: how to represent the 2:1 sloped plane (exact mesh vs per-floor slabs); which edges count as "road" vs "neighbour" vs "canal".
+2. Design generators: at least 2 schemes per building type that fit, plus floor-to-floor heights and the GFA accounting conventions.
+3. Height estimation algorithm (kNN), to implement in the data pipeline.
+4. Hotel / landlocked / large-building edge cases in the checklist.
