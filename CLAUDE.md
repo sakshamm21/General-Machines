@@ -37,4 +37,14 @@ Vite + React + TypeScript, Zustand · MapLibre GL JS + OpenFreeMap (no API key) 
 - The offline pipeline (to be written in `pipeline/`) turns the OSM extract into `public/data/*.geojson`.
 
 ## Commands
-_To be filled in once the app is scaffolded (milestone 1)._
+- `npm install` (an `.npmrc` sets `legacy-peer-deps`; npm's peer resolver crashes on vitest's optional peers otherwise)
+- `npm run dev`: Vite dev server
+- `npm run pipeline`: rebuild `public/data/*.geojson` from the OSM extract (output is committed)
+- `npm test`: Vitest (engine unit tests, §14 fixtures, property test)
+- `npm run typecheck` / `npm run build`
+- `npm run e2e`: Playwright smoke test (uses the pre-installed Chromium)
+
+## Pinned libraries (M1)
+- Geometry: **clipper2-ts 2.0.1** (pure TS port of Clipper2, synchronous). Wrapped in `src/geo/poly.ts`: 4-decimal precision (0.1 mm), arc tolerance 0.02 m, round joins, round-ended capsules for edge strips. Corner-site check: R1 489.3 / R2 387.2 / R3 348.5 / shop 371.9 m² (vs §14a 488.8 / 386.7 / 348.1 / 371.6; the HANDOFF re-run gave 489.2 / 387.1 / 348.5).
+- Map: maplibre-gl 5.24.1, terra-draw 1.40.0 + terra-draw-maplibre-gl-adapter 1.5.0. React 19.2.9, Zustand 5.1.0, Vite 8.3.8, Vitest 5.1.1, TypeScript 6.0.3.
+- The shared type contract is `src/types.ts`; every rule number with its clause is in `src/rules/zone.ts`.

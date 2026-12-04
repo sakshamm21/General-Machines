@@ -1,10 +1,7 @@
-node_modules/
-dist/
-.vercel/
-.env
-.env.*
+node_modules
+dist
+.vercel
+test-results
+playwright-report
 *.log
 .DS_Store
-coverage/
-playwright-report/
-test-results/
