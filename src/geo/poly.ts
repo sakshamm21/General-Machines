@@ -10,6 +10,7 @@
  */
 import {
   Clipper,
+  ClipType,
   EndType,
   FillRule,
   JoinType,
@@ -150,7 +151,7 @@ export function ccw(r: Ring): Ring {
 export function union(...shapes: Shape[]): Shape {
   const all = shapes.flat();
   if (all.length === 0) return [];
-  return fromPaths(Clipper.unionD(toPaths(all), FillRule.NonZero));
+  return fromPaths(Clipper.booleanOpD(ClipType.Union, toPaths(all), null, FillRule.NonZero, PRECISION));
 }
 
 export function difference(a: Shape, b: Shape): Shape {
@@ -167,7 +168,8 @@ export function intersection(a: Shape, b: Shape): Shape {
 /** Clean a shape: resolve orientation/overlaps via a self-union. */
 export function normalise(s: Shape): Shape {
   if (s.length === 0) return [];
-  return fromPaths(Clipper.unionD(toPaths(s), FillRule.NonZero));
+  // NB: the 2-argument unionD overload rounds to 2 decimals (1 cm); always pass PRECISION.
+  return fromPaths(Clipper.booleanOpD(ClipType.Union, toPaths(s), null, FillRule.NonZero, PRECISION));
 }
 
 // ---------- offsets ----------
