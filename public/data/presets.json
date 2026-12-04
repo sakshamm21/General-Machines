@@ -1,0 +1,166 @@
+[
+ {
+  "id": "corner",
+  "name": "Khaosan × Tanao corner",
+  "description": "Four shophouses and the S.P. Silver building assumed assembled into one 588 m² site, with Khao San Rd (N), Tanao Rd (E) and Soi Damnoen Klang Nuea (S) frontages and a party wall (W).",
+  "ring": [
+   [
+    100.4989745,
+    13.7579177
+   ],
+   [
+    100.498984,
+    13.7579925
+   ],
+   [
+    100.498953,
+    13.7580414
+   ],
+   [
+    100.4986956,
+    13.7581595
+   ],
+   [
+    100.4986365,
+    13.757983
+   ],
+   [
+    100.4988181,
+    13.7579397
+   ]
+  ],
+  "edges": [
+   {
+    "kind": "road",
+    "roadId": "tanao-road",
+    "name": "Tanao Road",
+    "width": 11,
+    "widthSource": "gap_p25",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "road",
+    "roadId": "tanao-road",
+    "name": "Tanao Road",
+    "width": 11,
+    "widthSource": "gap_p25",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "road",
+    "roadId": "khao-san-road",
+    "name": "Khao San Road",
+    "width": 14.7,
+    "widthSource": "polygon",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "road",
+    "roadId": "soi-damnoen-klang-nuea",
+    "name": "Soi Damnoen Klang Nuea",
+    "width": 5,
+    "widthSource": "manual",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "road",
+    "roadId": "soi-damnoen-klang-nuea",
+    "name": "Soi Damnoen Klang Nuea",
+    "width": 5,
+    "widthSource": "manual",
+    "openings": "auto",
+    "auto": false
+   }
+  ]
+ },
+ {
+  "id": "vacant",
+  "name": "Vacant lot behind Khaosan",
+  "description": "A 2,023 m² vacant grass lot (OSM way 1510189893) about 10 m behind Khaosan’s south shophouse row: landlocked, with no direct public-road frontage.",
+  "ring": [
+   [
+    100.4968775,
+    13.7583556
+   ],
+   [
+    100.4970478,
+    13.7583142
+   ],
+   [
+    100.4972147,
+    13.7585158
+   ],
+   [
+    100.497289,
+    13.7584793
+   ],
+   [
+    100.4974152,
+    13.7586667
+   ],
+   [
+    100.4970132,
+    13.7588523
+   ],
+   [
+    100.4968246,
+    13.7586099
+   ],
+   [
+    100.4969495,
+    13.7584969
+   ]
+  ],
+  "edges": [
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   },
+   {
+    "kind": "neighbour",
+    "openings": "auto",
+    "auto": false
+   }
+  ]
+ }
+]
