@@ -2,7 +2,8 @@
  * App state (Zustand). Shared by the map (src/scene) and the panels (src/ui).
  * Make only additive, small edits here (re-read the file first): two agents use it.
  *
- * Flow: inputs (state) change → scheduleCompute() → compute(state, site.ctx) once per animation frame → result.
+ * Flow: inputs (state) change → scheduleCompute() → compute(state, site.ctx) in a Web Worker (latest state wins,
+ * at most one run in flight) → result. Falls back to a synchronous call where Worker is unavailable.
  */
 import { create } from 'zustand';
 import type {
@@ -80,25 +81,92 @@ export function normaliseRing(ring: LonLat[]): LonLat[] {
 
 let raf = 0;
 
+// ---- off-main-thread compute (falls back to a synchronous call where Worker isn't available, e.g. tests)
+let worker: Worker | null = null;
+let workerSiteSent = false;
+let seq = 0;
+let inFlight = false;
+let pending = false;
+
+function getWorker(): Worker | null {
+  if (worker || typeof Worker === 'undefined') return worker;
+  try {
+    worker = new Worker(new URL('./computeWorker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
 export const useStore = create<AppStore>((set, get) => {
+  const applyResult = (result: Result | null) => {
+    if (!result) {
+      set({ result: null });
+      return;
+    }
+    const sel = get().selectedDesign;
+    const keep = sel && result.designs.some((d) => d.design.id === sel && d.design.status === 'ok');
+    const first = result.designs.find((d) => d.design.status === 'ok')?.design.id ?? null;
+    set({ result, selectedDesign: keep ? sel : first });
+  };
+
+  const runSync = () => {
+    const { site, state } = get();
+    try {
+      applyResult(compute(state, site!.ctx));
+    } catch (e) {
+      console.error('compute failed', e);
+      set({ result: null });
+    }
+  };
+
+  const send = () => {
+    const w = getWorker();
+    const { site, state } = get();
+    if (!w || !site) return runSync();
+    if (!workerSiteSent) {
+      w.postMessage({ type: 'site', ctx: site.ctx });
+      workerSiteSent = true;
+      w.onmessage = (e: MessageEvent) => {
+        const msg = e.data as { seq: number; result?: Result; error?: string };
+        inFlight = false;
+        if (msg.error) {
+          console.error('compute failed', msg.error);
+          set({ result: null });
+        } else applyResult(msg.result ?? null);
+        if (pending) {
+          pending = false;
+          send();
+        }
+      };
+      w.onerror = (e) => {
+        // worker unusable (e.g. blocked): fall back to main-thread compute for good
+        console.error('compute worker error, falling back', e.message);
+        worker?.terminate();
+        worker = null;
+        inFlight = false;
+        workerSiteSent = false;
+        runSync();
+      };
+    }
+    inFlight = true;
+    w.postMessage({ type: 'compute', seq: ++seq, state });
+  };
+
   const scheduleCompute = () => {
     const run = () => {
       raf = 0;
       const { site, state } = get();
       if (!site || state.plot.length < 3) {
+        pending = false;
         set({ result: null });
         return;
       }
-      try {
-        const result = compute(state, site.ctx);
-        const sel = get().selectedDesign;
-        const keep = sel && result.designs.some((d) => d.design.id === sel && d.design.status === 'ok');
-        const first = result.designs.find((d) => d.design.status === 'ok')?.design.id ?? null;
-        set({ result, selectedDesign: keep ? sel : first });
-      } catch (e) {
-        console.error('compute failed', e);
-        set({ result: null });
+      if (inFlight) {
+        pending = true; // send the latest state as soon as the current run returns
+        return;
       }
+      send();
     };
     if (typeof requestAnimationFrame === 'undefined') return run();
     if (!raf) raf = requestAnimationFrame(run);
