@@ -3,7 +3,9 @@
 Inputs: `khaosan-rules.md` (rules) and `site-data-and-stack.md` (data, stack). Deploy: Vercel. Repo: public GitHub.
 Clock: started 2026-12-04 14:00 UTC, **deadline 2026-12-06 14:00 UTC**.
 
-Revised 2026-12-04 ~16:00 UTC after an external review of this plan. Tags like **(R3)** point to the review item that caused a change; the decision log is in `docs/HANDOFF.md` (D17–D24).
+Revised 2026-12-04 ~16:00 UTC after an external review of this plan. Tags like **(R3)** point to the review item that caused a change; the decision log is in `docs/HANDOFF.md` (D17–D25).
+
+Second review 2026-12-04 ~17:00 UTC (clauses re-read in the Thai texts, corner-site numbers re-run). Tags like **(V3)** point to items in `docs/HANDOFF.md` → "Second review"; proposed decisions are P1–P4 there.
 
 ## 1. Shape of the app
 
@@ -21,6 +23,8 @@ Revised 2026-12-04 ~16:00 UTC after an external review of this plan. Tags like *
 Everything on the right recomputes on every input change: vertex drag, width edit, type switch. No reload, no "compute" button.
 
 **Interaction (R5):** the map is for drawing and dragging vertices only (terra-draw owns map clicks). Edges are tagged from the **left-panel edge list**: hovering a row highlights that edge on the map; each row sets kind (road / canal / neighbour), the road and its width, and openings (auto / yes / no). While a vertex is being dragged, the design massing fades to ~20 % opacity so the ground handles stay visible.
+
+**Each rule visibly changes it (V1).** The brief asks that "each rule visibly changes" the allowed space, so every forbidden region the engine subtracts keeps a `ruleId` (BMA 50 setback on Khaosan, BMA 55 clearance, BMA 54 windows, BMA 51 splay, BMA 52(7) rear walkway, plan 40 canal strip, 2:1, 16 m cap). The map draws them as ground-level hatched fills, one colour per rule; hovering a rule row in the right panel highlights the area it removes; and the rules list shows **what each rule costs** in m² of footprint (area removed by that rule alone, and the order they're applied in). The engine already computes each strip separately, so this is cheap, and it is the clearest answer to the brief.
 
 **Presets (R10, D22):** 1 = the Khaosan × Tanao corner site (default, §14a); 2 = the vacant lot behind Khaosan, landlocked (§14b); "draw your own" from scratch.
 
@@ -87,7 +91,7 @@ Output about 1 MB of GeoJSON in `public/data/`, loaded once.
   - average unit size (residential): 35 m² → unit count and parking
   - optional target GFA (defaults to the legal capacity)
 - **GFA convention (R6):** GFA = the sum of the areas of all enclosed floor plates, circulation included; open roof terraces, parapets and parking layout excluded. Stated in the UI and the write-up.
-- **Zone switch (R11, D23):** ศ.1 (default) / ศ.2. It changes FAR (3 → 4) and OSR (10 % → 7.5 %) only; the use caps that usually bind are the same in both.
+- **Zone switch (R11, D23):** ศ.1 (default) / ศ.2. It changes FAR (3 → 4) and OSR (10 % → 7.5 %), and **one use cap (V3):** in ศ.2 a shop may reach 2,000 m² if the plot has a side ≥ 16 m on a road with ≥ 16 m right-of-way (plan 32(12) with the clause 36(3) access test). In sub-area 1 that means Ratchadamnoen Klang (60 m), Phra Sumen (23 m) and Chakrabongse (17 m) frontages. The office cap stays 300 m² (the ordinance binds), residential stays 1,000 m², hotels stay banned.
 
 ## 5. Allowed space (envelope) algorithm
 
@@ -101,7 +105,8 @@ The slice at height z = plot − ⋃ (forbidden regions), where:
 | Corner splay | at a vertex between two road edges with interior angle < 135° where **at least one** of the two roads is 3–8 m wide (conservative reading, D20): the triangle cut by a 4 m line at equal angles to both road lines; all heights | BMA 51 |
 | Canal strip | along a **canal edge**: 3 m (canal < 10 m wide) or 6 m (≥ 10 m), all heights | Plan 40 |
 | Openings | along neighbour edges set to **yes**: 2 m for storeys 1–2 and ≤ 9 m; **3 m from storey 3 upward OR above 9 m, whichever starts lower** (default floors: from z = 6.5 m). Edges on **auto** or **no** carry no openings strip (a blank wall may stand at the clearance line); the 2 m / 3 m lines are drawn as dashed "windows allowed beyond here" guides | BMA 54 |
-| Clearance | along **all edges**: 1 m (building ≤ 15 m) or 2 m (> 15 m) | BMA 55 |
+| Clearance | along **all edges**: 1 m (building ≤ 15 m) or 2 m (> 15 m). (Houses ≤ 300 m² are exempt and may put a blank wall < 1 m from the boundary, BMA 55 ¶1 / 56; the tool keeps 1 m for houses too, conservative.) | BMA 55 |
+| Rear walkway (shop, office) **(V4)** | commercial buildings (อาคารพาณิชย์ = commerce or business services, so both shop and office) need an uncovered walkway ≥ 2 m behind the building. A 3-road corner has no single "rear", so the tool applies 2 m along **every neighbour edge** (conservative reading); all heights | BMA 52(7) |
 | 2:1 plane | points p where z > 2 · (distance from p to the opposite right-of-way line of road r), for every public road r within 60 m (D13c). For a road edge the opposite line is the plot edge pushed out by w; for other roads it is centreline + w/2. **Pre-filter:** only roads with d_min < H_max/2 − w/2 can bind | BMA 49 |
 | Height | nothing above H_max = 16 m, measured from road level to the highest point incl. parapet or ridge | Ordinance 5(17); BMA def. 5(7) |
 
@@ -115,11 +120,13 @@ The slice at height z = plot − ⋃ (forbidden regions), where:
 
 | Regime | Setbacks | Clearance |
 |---|---|---|
-| R1 | class 1 (≤ 2 storeys and ≤ 8 m, or exempt residential) | 1 m |
+| R1 | class 1 (≤ 2 storeys and ≤ 8 m, or exempt residential); **never for shop or office**, which are อาคารพาณิชย์ and always class 2 (V4) | 1 m |
 | R2 | class 2, building ≤ 15 m | 1 m |
 | R3 | class 2, building > 15 m | 2 m |
 
 Each is computed as its own envelope; the UI shows the regime of the selected design, with a toggle to compare. When R2 gives more area than R3 (the "15 m cliff": going above 15 m doubles the clearance), the capacity card says so.
+
+**Compute at breakpoint heights, not every 0.25 m (V6).** Without the 2:1 plane, every edge distance is constant between a few heights: 6.5 m / 9 m (windows), 15 m (clearance), each floor top, and 16 m. So compute one slice per interval between breakpoints, and add 0.25 m slices only inside the height range where a 2:1 road passes the pre-filter. That's usually 3–5 polygon operations instead of 64, per regime, which keeps vertex dragging smooth and the property test fast.
 
 **Ground level:** a flat site at road level (Khaosan is flat; no DEM). Stated as an assumption.
 
@@ -128,6 +135,8 @@ Each is computed as its own envelope; the UI shows the regime of the selected de
 - **Envelope:** each band is a feature with `fill-extrusion-base` = z0 and `fill-extrusion-height` = z1, in a translucent layer. Where the 2:1 plane binds, the 0.25 m slices show as fine terraces, which reads as a slope at map scale.
 - **Selected design:** one feature per floor (z0 to z1 − 0.15 m) over a thin dark slab, so floor lines read without line geometry.
 - **Plot outline, edge colours, setback and window guide lines:** ground-level line layers.
+
+**Layer order and coplanar faces (V5).** Translucent `fill-extrusion` draws a depth pre-pass first, so anything drawn *after* it and behind its front faces disappears. Order the layers: context buildings → design floors → envelope (translucent, last). Scheme A fills the envelope exactly, so their walls are coplanar and will z-fight; render the envelope 0.05 m outset and 0.05 m taller than the engine geometry (display only), or fade the envelope to an outline-like low opacity while a design is selected. The M1 spike must show both cases (design inside envelope, and design flush with it) before the engine work starts.
 
 No custom WebGL layer, so none of the float-precision, shared-state, depth-order or GPU-memory risks. Limitations accepted: opacity is per layer, and there are no 3D outlines. A Three.js custom layer is optional M4 polish only, and if added follows the R5 contract: local-metre meshes around a Float64 origin, matrices combined in JS Float64, `renderer.resetState()` every frame, opaque then translucent draw order, `.dispose()` on replaced geometry, and a pinned MapLibre version (the v4 vs v5 `render` signature).
 - **Basemap:** OpenFreeMap `liberty` with its own building layers hidden (both the 2D fill and the 3D extrusion; check the layer ids at scaffold time). Set `maxBounds` around the extract bbox and `minZoom` ≈ 14.5, so nobody pans into an unmodelled void.
@@ -138,7 +147,7 @@ For type T on plot area A, with N floors (N from 1 to the most that fit under H_
 | Limit | Formula |
 |---|---|
 | FAR (not houses) | 3 × A (ศ.2: 4 × A) |
-| Use cap | residential 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(12)); shop 1,000 m² (plan 31(12); the ordinance's 300 m² is for department stores, 5(13), D13); house: none; hotel: **not permitted** (ordinance 5(4)) |
+| Use cap | residential 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(12)); shop 1,000 m² (plan 31(12); the ordinance's 300 m² is for department stores, 5(13), D13), **2,000 m² in ศ.2 with ≥ 16 m frontage on a ≥ 16 m road** (plan 32(12), 36(3), V3); house: none; hotel: **not permitted** (ordinance 5(4)). The plan caps shop and office by "operating area" (พื้นที่ประกอบการ), not total floor area; the tool applies the cap to GFA, which is conservative |
 | Open space, both conditions | footprint F ≤ (1 − r₅₂) × A, with r₅₂ = 30 % residential / 10 % other (BMA 52); **and** A − F ≥ 10 % × GFA (plan OSR; 7.5 % in ศ.2; not houses). For N equal floors: F ≤ min((1 − r₅₂) A, A / (1 + 0.10 N)) |
 | Envelope | Σ over floors of the slice area at the floor's top, in the regime that height implies |
 
@@ -156,7 +165,7 @@ Each generator → `Design { floors: {poly, z0, z1, use}[], facades: {segment, f
 
 | Scheme | Idea | Fallback |
 |---|---|---|
-| **A. Compact block** | front-anchored, max footprint (envelope ∩ open-space limit), as few floors as reach the target GFA. If it can stay ≤ 3 storeys **and** ≤ 10 m (incl. parapet) as residential ≤ 1,000 m², it uses class 1 setbacks, which hold under either reading of the clause 50 "or" (D19) | none needed |
+| **A. Compact block** | front-anchored, max footprint (envelope ∩ open-space limit), as few floors as reach the target GFA. If it can stay ≤ 3 storeys **and** ≤ 10 m (incl. parapet) as residential ≤ 1,000 m², it uses class 1 setbacks, which hold under either reading of the clause 50 "or" (D19). **(V7)** At the default heights 3 storeys are 3.5 + 3.0 + 3.0 + 1.0 = **10.5 m**, so this branch never fires; the low-rise variant uses a 3.0 m ground floor (3 × 3.0 + 1.0 = 10.0 m) and says so on the card. On the corner site that gives F ≤ 411.7 m² (BMA 52 30 %) × 3 = 1,235 m² ≥ the 1,000 m² cap, so it is a real, lower and wider alternative to the 4-storey class 2 block | none needed |
 | **B. Court** | front wing on the road + rear wing, with a planted court between (≥ 3.5 m deep), joined on one side (U or L) | if the court doesn't fit: front block + side court (L) so it stays different from A |
 | **C. Bar + garden** | a bar along the main road edge, 8–12 m deep, as many floors as allowed, largest garden behind (best for the 50 % planted share) | narrower bar, fewer floors |
 
@@ -175,7 +184,7 @@ Each row: **status · measured value · limit · clause · one-line explanation*
 | GFA ≤ use cap | Plan 31; ordinance 5(12) |
 | FAR ≤ 3 (ศ.2: 4) | Plan 31 / 32 |
 | Open space ≥ 10 % of GFA (ศ.2: 7.5 %) | Plan 31 / 32 |
-| Planted zone ≥ 50 % of the required open space, measured on `plantedZone` | Plan 31 |
+| Planted zone ≥ 50 % of the open space, measured on `plantedZone`. ⚠️ Reading pending (P3): the text says "ร้อยละห้าสิบของพื้นที่ว่าง" (50 % of *the open space*), which can mean the open space provided (A − F, stricter) or the OSR-required amount; the plan so far used the required amount | Plan 31 |
 | Open space ≥ 30 % / 10 % of land | BMA 52 |
 | Height ≤ 16 m to the highest point (parapet / ridge) | Ordinance 5(17); BMA def. 5(7) |
 | Free-standing building, not row units (no new ห้องแถว/ตึกแถว) | Ordinance 5(10) |
@@ -185,7 +194,8 @@ Each row: **status · measured value · limit · clause · one-line explanation*
 | Each façade with openings ≥ 2 / 3 m from the neighbour boundary it faces (outward normal · direction to that boundary > 0.2); ≥ 1 façade with openings per floor | BMA 54 |
 | All-round clearance 1 / 2 m | BMA 55 |
 | Canal planted strip | Plan 40 |
-| Building's road-facing side > 1/8 of the **building's** outer perimeter and within 20 m of the road, measured on the ground-floor polygon (R8.2); landlocked plots → warning that BMA 52(6) needs a 6 m (≤ 3 storeys) / 12 m front open space plus an access route, not modelled | BMA 53, 52(6) |
+| Building's road-facing side > 1/8 of the **building's** outer perimeter and within 20 m of the road, measured on the ground-floor polygon (R8.2). If that fails, or the plot is landlocked, BMA 52(6) applies **(V8)**: shop, office and any building > 2 storeys or > 8 m need a front open space ≥ 6 m wide (≥ 12 m if > 3 storeys), continuous along ≥ 1/6 of the building perimeter, linked by a ≥ 6 m internal road to a public way. **Residential ≤ 3 storeys is exempt.** So on landlocked preset 2, a ≤ 3-storey residential design passes this row and a 4-storey one fails it (the access road can't be modelled) | BMA 53, 52(6) |
+| Rear walkway ≥ 2 m, uncovered (shop, office) | BMA 52(7) |
 | Large building (> 2,000 m², or ≥ 15 m **to the roof deck** / top of the top-storey wall for pitched roofs, and > 1,000 m²) → warning: extra requirements not modelled (R8.4: this definition measures height differently from the 16 m cap) | BMA def. 101 |
 | Parking: units ≥ 60 m² → 1 space each; count shown, layout not modelled (info) | BMA 83–84 |
 
@@ -204,12 +214,12 @@ The checker is **independent of the generators**: it re-measures the final geome
 - A plot next to a driveway, parking aisle or footway → not a road unless the user tags it.
 - Plots near Ratchadamnoen Klang → one logical centreline, so no doubled road zone.
 - Road width edits across the class thresholds (6 / 10 / 20 m) → setbacks visibly jump; a soi set below 4 m → the 2:1 chamfer appears.
-- Switching type or zone → the binding constraint changes; hotel → not permitted.
+- Switching type or zone → the binding constraint changes; hotel → not permitted; a shop on Ratchadamnoen Klang in ศ.2 → cap 2,000 m² (V3).
 - Corner plots (splay), three-road plots (preset 1), landlocked plots (preset 2).
 - Undo/redo for plot edits (cheap with Zustand); reset to a preset.
 
 ## 11. Tests
-- **Unit:** setback per width class; corner splay; 2:1 heights; coupled OSR / open-space maths; Thai unit conversion; edge classification (a rear edge parallel to the road is *not* tagged road; dual carriageway counted once).
+- **Unit:** setback per width class; corner splay; rear walkway for shop/office; ศ.2 shop cap with and without a ≥ 16 m frontage; rule attribution (the per-rule m² add up to plot − envelope when rules don't overlap); 2:1 heights; coupled OSR / open-space maths; Thai unit conversion; edge classification (a rear edge parallel to the road is *not* tagged road; dual carriageway counted once).
 - **Reflex-corner test:** for an L-shaped plot, no point of any envelope slice is closer to a boundary than that edge's required distance.
 - **Worked examples (fixtures):** a rectangle on a 15 m road; the 800 m² residential case (GFA 1,000, open space 240 m²); both presets (§14).
 - **Property test (R9.4):** for 200 random valid polygons × permitted types, each result is **either** a set of designs that all pass `check()` with |GFA − Σ floor areas| < 0.01 m², **or** an explicit `infeasible` status with a non-empty reason.
@@ -218,16 +228,16 @@ The checker is **independent of the generators**: it re-measures the final geome
 ## 12. Milestones (adopted 2026-12-04, D24; deadline 2026-12-06 14:00:34 UTC)
 | Window (UTC) | Milestone |
 |---|---|
-| Dec 4 16:00–22:00 | **M1 de-risk:** scaffold, Vercel deploy of the shell, pipeline (osmtogeojson, road whitelist, merged dual carriageway, both presets), map + context extrusions, **a fill-extrusion spike on the corner preset (one translucent band + one design stack)**, terra-draw drawing, edge list |
+| Dec 4 16:00–22:00 | **M1 de-risk:** scaffold, Vercel deploy of the shell, pipeline (osmtogeojson, road whitelist, merged dual carriageway, both presets), map + context extrusions, **a fill-extrusion spike on the corner preset (one translucent band + one design stack, both inside and flush with the band, V5)**, terra-draw drawing, edge list. Also (10 min, V9): share the first research transcript and open its link in a private window, so a sign-in wall is found now, not at submission |
 | Dec 4 22:00 – Dec 5 06:00 | **M2 engine:** geometry library, capsule strips, classifier, 3 regimes, splay, coupled capacity; unit tests vs §14; live envelope |
-| Dec 5 06:00–12:00 | **M3 vertical slice:** generators A + C (front-anchored), independent `check.ts`, right panel, live updates, deployed. **Submittable from here.** |
+| Dec 5 06:00–12:00 | **M3 vertical slice:** generators A + C (front-anchored), independent `check.ts`, right panel, rule attribution (V1), live updates, deployed; the property test (moved up from M4, V10, because it's what finds the breakages the judges will find). **Submittable from here:** the candidate puts a skeleton doc with all seven headings and the live/repo links in place, and does a first `submit_application` (V9). Resubmission is allowed, and this proves the four links pass the server's check a day early |
 | Dec 5 12:00–20:00 | **Rest, 8 h** (shift it to your night; keep the length) |
-| Dec 5 20:00 – Dec 6 04:00 | **M4 depth:** scheme B, ศ.1/ศ.2 switch, 15 m-cliff note, satellite toggle, drag fade, property tests + Playwright, performance check; Three.js polish only if everything else is done |
+| Dec 5 20:00 – Dec 6 04:00 | **M4 depth:** scheme B, ศ.1/ศ.2 switch (with the shop cap, V3), 15 m-cliff note, satellite toggle, drag fade, Playwright, performance check, **client-ready pass** (empty / invalid / infeasible states, legend, attribution, a 1366×768 laptop screenshot check); Three.js polish only if everything else is done. **Feature freeze at 04:00** |
 | Dec 6 04:00–10:00 | **M5 write-up (candidate)** while fresh: one-pager, setup answers, transcript note; export transcripts; check all links open without sign-in |
 | Dec 6 10:00–12:00 | Submit via MCP (2–4 h buffer); resubmission allowed until the deadline |
 
 ## 13. Assumptions to state in the write-up
-1. Zone ศ.1 (map not verifiable from here; low impact, because the use caps that bind are the same in ศ.1 and ศ.2). The app has a ศ.2 switch.
+1. Zone ศ.1 (map not verifiable from here; low impact, because the use caps that bind are the same in ศ.1 and ศ.2, except a shop with ≥ 16 m frontage on a ≥ 16 m road, which may reach 2,000 m² in ศ.2). The app has a ศ.2 switch.
 2. A plot edge tagged "road" is the right-of-way line; setbacks are measured from it. Road widths are estimates (building gaps or polygons) and editable.
 3. "Public road" = the OSM whitelist in §3; driveways, parking aisles, footways and unnamed service ways are not, unless the user tags them.
 4. Flat site at road level.
@@ -239,7 +249,9 @@ The checker is **independent of the generators**: it re-measures the final geome
 10. Clause 51 splay applied when at least one of the two corner roads is 3–8 m wide (conservative).
 11. GFA = all enclosed floor plates (circulation included).
 12. Default demo site: five existing buildings at the Khaosan × Tanao corner assumed assembled into one 588 m² site.
-13. Not modelled: parking layout, fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the 2027 draft plan, plan clause 40's 2 m strip on listed roads (the road list wasn't found in the regulation text we have).
+13. Shop and office are commercial buildings (อาคารพาณิชย์): always class 2 setbacks, and a 2 m rear walkway applied along every neighbour edge (BMA 52(7); conservative where "rear" is unclear).
+14. Shop and office caps are applied to GFA, though the plan words them as operating area (conservative).
+15. Not modelled: parking layout, fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the 2027 draft plan, plan clause 40's 2 m strip on listed roads (an erratum of 9 Oct 2013 says the list is in the annex to the open-space map, which isn't in the text we have).
 
 ## 14. Verified numbers (computed with shapely in local metres)
 Use these as test fixtures; the app's engine should reproduce them to within ±1 %. Distances to boundaries are exact (round joins / capsule strips).
@@ -261,6 +273,8 @@ Use these as test fixtures; the app's engine should reproduce them to within ±1
 | Residential: open space max(30 % × A, 10 % × 1,000) | 176.4 m² → F ≤ 411.7 m², but the envelope gives F ≤ 386.7 m² |
 | Residential: envelope GFA at 4 storeys (13.5 m) | 1,546.8 m² |
 | Residential binding limit | **use cap 1,000 m²** (then envelope 1,547, FAR 1,764) |
+| Residential, class 1 low-rise variant (V7): 3 × 3.0 m + 1.0 m parapet = 10.0 m | F ≤ min(R1 488.4, 30 % open space 411.7) = 411.7 m² → 3 floors = 1,235 m² → use cap 1,000 m² binds |
+| Shop (class 2 always; BMA 52(7) 2 m on the neighbour edge, V4) | slice **371.6 m²** (re-run 2026-12-04 ~17:00, ±0.1 %); F ≤ 90 % × A = 529 m², so envelope binds the footprint; 3 floors = 1,115 m² → use cap 1,000 m² binds |
 | 2:1 on the soi (class 2) | limit at the setback line = 2 × (3.5 + 5) = 17.0 m → doesn't bind. At w = 4 m: 16.0 m (just touches). At w = 3 m: 15.0 m → a 0.5 m chamfer; R2 slice before the 2:1 = 352.3 m² |
 
 ### 14b. Preset 2: vacant lot (OSM way 1510189893), landlocked
