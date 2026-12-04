@@ -74,7 +74,10 @@ The two manual values were checked against Esri imagery on 2026-12-04 (perpendic
 Attribution in the UI: © OpenStreetMap contributors (ODbL), OpenFreeMap / OpenMapTiles, Esri World Imagery (when toggled).
 
 ## 3. Open items carried forward
-1. Envelope algorithm details: how to represent the 2:1 sloped plane (exact mesh vs per-floor slabs); which edges count as "road" vs "neighbour" vs "canal".
-2. Design generators: at least 2 schemes per building type that fit, plus floor-to-floor heights and the GFA accounting conventions.
-3. Height estimation algorithm (kNN), to implement in the data pipeline.
-4. Hotel / landlocked / large-building edge cases in the checklist.
+All four were settled in `architecture.md` (kept here for the record):
+1. ✅ 2:1 plane: 0.25 m slices rendered as `fill-extrusion` bands (§5, D17); edge classification rules (§4, R2).
+2. ✅ Generators A/B/C, floor heights and the GFA convention (§4, §7).
+3. ✅ kNN height estimate (§3).
+4. ✅ Hotel, landlocked and large-building checklist rows (§7, §8).
+
+New: the preset files store road names in each edge's `kind` (`"Tanao"`, `"Khaosan"`, `"Soi"`, `"neighbour"`); the pipeline maps them to the app schema `{kind: "road" | "canal" | "neighbour", roadId, width}`.

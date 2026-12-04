@@ -24,19 +24,21 @@ Khaosan is in a ศ (conservation) zone. ⚠️ **ศ.1 or ศ.2 is not yet conf
 | Purpose | conservation + tourism | conservation + commerce/services/tourism |
 | Max FAR (all floors of all buildings ÷ site area) | **3 : 1** | **4 : 1** |
 | Min OSR (uncovered open space ÷ **total floor area**) | **10 %** | **7.5 %** |
-| Permeable/planted | ≥ 50 % of the required open space | same |
+| Permeable/planted | ≥ 50 % "ของพื้นที่ว่าง" (of the open space). The text doesn't say whether that is the open space provided or the OSR-required amount; the tool uses the open space provided (stricter, HANDOFF D28) | same |
 | Multi-family residential (อาคารอยู่อาศัยรวม: condo/apartment) | **banned if total floor area > 1,000 m²** | **banned if > 1,000 m²** |
 | Hotel | banned if > 50 rooms | banned if > 80 rooms |
-| Commercial (พาณิชยกรรม) | banned if > 1,000 m² | banned if > 1,000 m², except up to 2,000 m² on a road with ≥ 16 m ROW |
-| Office | banned if > 1,000 m² | banned if > 5,000 m², except up to 10,000 m² on a ≥ 16 m road |
+| Commercial (พาณิชยกรรม) | banned if > 1,000 m² of operating area (31(12)) | banned if > 1,000 m², except up to 2,000 m² on a road with ≥ 16 m ROW (32(12); access test in clause 36(3)). ✅ re-read 2026-12-04. In sub-area 1 the ≥ 16 m roads are Ratchadamnoen Klang, Phra Sumen and Chakrabongse, so **this is the one use cap the ศ.1/ศ.2 switch changes** |
+| Office | banned if > 1,000 m² of operating area (31(13)) | banned if > 5,000 m², except up to 10,000 m² on a ≥ 16 m road (both far above the ordinance's 300 m²) |
 | Signs | > 1 m² or > 10 kg banned | same |
 | Also banned (both) | factories, entertainment venues (สถานบริการ), warehouses, markets > 1,000 m², etc. | |
 
 FAR/OSR apply to everything **except detached and semi-detached houses**.
 
+The commercial and office caps are worded as **operating area** (พื้นที่ประกอบการ), not total floor area; the tool applies them to GFA, which is conservative.
+
 Cross-zone clauses:
 - **Clause 36:** a "permitted on a road ≥ X m" exemption requires plot frontage ≥ X m on that road (≥ 12 m for the 10 m and 12 m road classes; for the 16 m class, frontage ≥ 16 m). The road must stay ≥ X m continuously to its connection with another public road, and the plot must be within 200 m (10/12 m roads) or 300 m (16 m roads) of it.
-- **Clause 40 (open-space plan ล.2/ล.3):** plots on a public waterway must keep a planted strip of **3 m** if the waterway is < 10 m wide, **6 m** if ≥ 10 m (applies to plots on Khlong Bang Lamphu). Plots on roads listed in the plan's annex: 2 m planted strip from the road line.
+- **Clause 40 (open-space plan ล.2/ล.3):** strictly, this binds land that the open-space map designates ล.2 (roadside) or ล.3 (waterside); the tool applies the waterway strip to any plot on a canal (conservative). Plots on a public waterway must keep a planted strip of **3 m** if the waterway is < 10 m wide, **6 m** if ≥ 10 m (applies to plots on Khlong Bang Lamphu). Plots on roads listed in the annex: 2 m planted strip from the road line. An erratum (RG vol. 130 part 91 ก, 9 Oct 2013) says the list is the one annexed to the **open-space map** (แผนผังแสดงที่โล่ง), which we don't have; not modelled.
 
 ## 3. Layer B: Outer Rattanakosin ordinance 1987
 
@@ -92,12 +94,14 @@ Envelope rules (chapter 5):
 |---|---|
 | 49 | Height at any point ≤ **2 × horizontal distance** from that point, perpendicular, to the **opposite edge** of the public road nearest the building (ถนนสาธารณะที่อยู่ใกล้อาคารนั้นที่สุด). A sloped plane. ¶2 (roads ≥ 80 m wide) doesn't apply here. **In this area it barely binds:** with the 16 m cap and the clause 50 setbacks it cuts in only on lanes under about 4 m, by less than 1 m. |
 | 50 ¶1 | Road < 6 m wide: set back ≥ **3 m from the road centreline** (all buildings) |
-| 50 ¶2 | For buildings > 2 storeys or > 8 m, large buildings, shophouses, commercial and public buildings (**exempt: residential "≤ 3 storeys or ≤ 10 m" and ≤ 1,000 m²**; Thai: สูงไม่เกิน 3 ชั้นหรือไม่เกิน 10 เมตร และพื้นที่ไม่เกิน 1,000 ตารางเมตร): road < 10 m → **6 m from centreline**; 10–20 m → **width/10 from the road edge**; > 20 m → **2 m from the road edge**. The tool reads the exemption **strictly** (≤ 3 storeys *and* ≤ 10 m), so it doesn't depend on how "หรือ" is read (HANDOFF D19). |
+| 50 ¶2 | For buildings > 2 storeys or > 8 m, large buildings, shophouses, commercial buildings (so shop and office are **always** class 2), factories, public buildings, warehouses and signs (**exempt: residential "≤ 3 storeys or ≤ 10 m" and ≤ 1,000 m²**; Thai: สูงไม่เกิน 3 ชั้นหรือไม่เกิน 10 เมตร และพื้นที่ไม่เกิน 1,000 ตารางเมตร): road < 10 m → **6 m from centreline**; 10–20 m → **width/10 from the road edge**; > 20 m → **2 m from the road edge**. The tool reads the exemption **strictly** (≤ 3 storeys *and* ≤ 10 m), so it doesn't depend on how "หรือ" is read (HANDOFF D19). |
 | 51 | Land at the corner of public roads 3–8 m wide with an angle < 135°: fences and walls must cut the corner with a splay of ≥ 4 m at equal angles to both road lines, and no fence, wall or part of the building may project into the splayed area. The text doesn't say whether one or both roads must be 3–8 m; the tool applies it when **at least one** is (conservative, HANDOFF D20), at all heights. |
 | 52 | Open space: residential **≥ 30 % of land**; non-residential ≥ 10 % (30 % if it includes housing) |
-| 52(6)/53 | Buildings **not** on a public road need a 6 m (≤ 3 storeys) or 12 m front open space. Clause 53: a building on a public way (exempt from 52(3) and 52(6)) must have its side abutting the public way **longer than 1/8 of the perimeter of the building's outer plan** (เส้นรอบรูปของแผนผังภายนอกของอาคาร), and that side must be within 20 m of the public way. Measured on the **building**, not the plot. |
+| 52(7) | Commercial buildings (อาคารพาณิชย์, def. 106: commerce or business services, so **shop and office**), factories and public buildings need an **uncovered rear walkway ≥ 2 m** (ทางเดินหลังอาคาร), kept free of buildings, walls, pools and bin stores. ✅ read 2026-12-04; added to the envelope for shop/office (architecture §5) |
+| 52(6)/53 | 52(6): commercial buildings, factories, warehouses, public buildings and any building **> 2 storeys or > 8 m**, **except residential ≤ 3 storeys**, need a front open space ≥ 6 m wide (≥ 12 m if > 3 storeys), continuous along ≥ 1/6 of the building's outer perimeter, linked to a public way by an internal road ≥ 6 m wide. Clause 53: a building on a public way (exempt from 52(3) and 52(6)) must have its side abutting the public way **longer than 1/8 of the perimeter of the building's outer plan** (เส้นรอบรูปของแผนผังภายนอกของอาคาร), and that side must be within 20 m of the public way. Measured on the **building**, not the plot. |
 | 54 | Openings (windows, doors, vents, balcony edges): ≥ **2 m** from a private boundary up to storey 2 / 9 m; ≥ **3 m** at storey 3+ or above 9 m |
-| 55 | Clear space all round: ≥ **1 m** if height ≤ 15 m; ≥ **2 m** if > 15 m |
+| 55 | Clear space all round: ≥ **1 m** if height ≤ 15 m (except houses ≤ 300 m²); ≥ **2 m** if > 15 m. This space can't be shared with another building's |
+| 56 | Houses ≤ 300 m²: a wall with no openings may stand < 1 m from the boundary (< 0.5 m needs the neighbour's written consent). The tool keeps 1 m for houses (conservative) |
 
 Parking (clauses 83–84): condo/apartment **with units ≥ 60 m²** → 1 space per unit. Units < 60 m² → no parking requirement. Restaurants ≥ 150 m² of seating, offices ≥ 300 m², shophouses and hotels also trigger parking.
 
