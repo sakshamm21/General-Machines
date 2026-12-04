@@ -46,6 +46,8 @@ export interface AppStore {
   /** Set the plot ring (any winding). Re-classifies auto edges; keeps user overrides when the vertex count is unchanged. */
   setPlot(ring: LonLat[], opts?: { record?: boolean }): void;
   setEdge(i: number, patch: Partial<EdgeTag>): void;
+  /** Drop the user's override on edge i and re-run auto-classification for it (UI "reset to auto"). */
+  resetEdge(i: number): void;
   setType(t: BuildingType): void;
   setZone(z: ZoneId): void;
   setAssumptions(patch: Partial<Assumptions>): void;
@@ -161,6 +163,13 @@ export const useStore = create<AppStore>((set, get) => {
       const s = get().state;
       const edges = s.edges.map((e, j) => (j === i ? { ...e, ...patch, auto: false } : e));
       commit({ ...s, edges });
+    },
+    resetEdge(i) {
+      const { site, state: s } = get();
+      if (!site || i < 0 || i >= s.edges.length || s.plot.length < 3) return;
+      const auto = classifyEdges(ringToLocal(s.plot), site.ctx)[i];
+      if (!auto) return;
+      commit({ ...s, edges: s.edges.map((e, j) => (j === i ? { ...auto, auto: true } : e)) });
     },
     setType(type) {
       commit({ ...get().state, type });
