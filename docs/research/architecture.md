@@ -13,7 +13,7 @@ Clock: started 2026-12-04 14:00 UTC, **deadline 2026-12-06 14:00 UTC**.
 │   + road width (editable) │  sub-area 1 boundary ("rules valid here")              │ • Capacity: which     │
 │ • Building type           │  plot outline, edge labels                             │   limit binds         │
 │ • Assumptions (floor hts, │  allowed envelope (translucent, stepped/sloped)        │ • Designs A/B/C cards │
-│   openings on edge y/n)   │  selected design massing (floor lines)                 │ • Checklist per design│
+│   openings/edge auto/y/n  │  selected design massing (floor lines)                 │ • Checklist per design│
 └───────────────────────────┴────────────────────────────────────────────────────────┴───────────────────────┘
 ```
 Everything on the right recomputes on every input change: vertex drag, width edit, type switch. No reload, no "compute" button.
@@ -64,7 +64,7 @@ Output about 1 MB of GeoJSON in `public/data/`, loaded once.
 - **Assumptions (editable, with defaults):**
   - floor-to-floor: residential 3.0 m; commercial 3.6 m; ground floor 3.5 m
   - roof allowance: 1.0 m parapet (flat) or Thai pitched roof (≈ 2.5 m to ridge)
-  - "openings on this neighbour edge": default **yes** (conservative)
+  - "openings on this neighbour edge": **auto** (default) / yes / no. Auto = each design decides per façade: blank wall where the boundary is close, windows where there is room (candidate's decision, 2026-12-04)
   - average unit size (condo): 35 m² → unit count and parking
 
 ## 5. Allowed space (envelope) algorithm
@@ -77,7 +77,7 @@ The slice at height z = plot − ⋃ (forbidden strips), where:
 |---|---|---|
 | Road setback | strip along each **road edge**, depth s(w, class): class 1 (all buildings): w < 6 → 3 − w/2 m from the edge. Class 2 (building > 2 storeys or > 8 m, commercial, large; exempt: residential ≤ 3 storeys / ≤ 10 m / ≤ 1,000 m²): w < 10 → 6 − w/2; 10–20 → w/10; > 20 → 2 m. Assumes the plot edge is the right-of-way line, so the centreline sits w/2 beyond it. | BMA 50 |
 | Canal strip | along a **canal edge**: 3 m (canal < 10 m wide) or 6 m (≥ 10 m), all heights | Plan 40 |
-| Openings | along **neighbour edges** with openings: 2 m for storeys 1–2 and ≤ 9 m; **3 m from storey 3 upward OR above 9 m, whichever starts lower**. With default floor heights (ground 3.5 m, upper 3.0 m), storey 3 starts at z = 6.5 m, so 3 m applies above 6.5 m. The threshold follows the floor-height assumptions. | BMA 54 |
+| Openings | along neighbour edges set to **yes**: 2 m for storeys 1–2 and ≤ 9 m; **3 m from storey 3 upward OR above 9 m, whichever starts lower**. With default floor heights (ground 3.5 m, upper 3.0 m), storey 3 starts at z = 6.5 m, so 3 m applies above 6.5 m. The threshold follows the floor-height assumptions. Edges on **auto** or **no** carry no openings strip in the envelope (a blank wall may stand at the clearance line); the 2 m / 3 m lines are drawn as dashed "windows allowed beyond here" guides, and each design's façades are checked against them. | BMA 54 |
 | Clearance | along **all edges**: 1 m (building height ≤ 15 m) or 2 m (> 15 m) | BMA 55 |
 | 2:1 plane | points p where 2·(dist(p, centreline_r) + w_r/2) < z, for every public road r within 60 m (conservative: all roads, not only the nearest) | BMA 49 |
 | Height | nothing above H_max = 16 m (measured from road level, highest point incl. roof) | Ordinance cl. 5(17) |
@@ -96,11 +96,11 @@ For type T on plot area A, report each limit and take the minimum:
 | Limit | Formula |
 |---|---|
 | FAR (not houses) | 3 × A |
-| Use cap | condo/apartment 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(12)); shop 300 m² (ordinance 5(13), treating retail as a department store, a conservative reading) and 1,000 m² (plan 31(12)); house: none; hotel: **not permitted** (ordinance 5(4)) |
+| Use cap | condo/apartment 1,000 m² (plan 31(11)); office 300 m² (ordinance 5(12)); shop 1,000 m² (plan 31(12)); the ordinance's 300 m² cap is for department stores (5(13)) and is **not** applied to an ordinary shop (candidate's decision after checking, 2026-12-04); house: none; hotel: **not permitted** (ordinance 5(4)) |
 | Open space | footprint ≤ A − max(OSR 10 % × GFA, BMA 52: 30 % × A residential / 10 % non-residential) |
 | Envelope | Σ over floors of the slice area at the floor's top (floors stacked until H_max incl. roof) |
 
-**Binding constraint** = the limit that gives the smallest GFA, highlighted in the UI. Demo lot, condo: "Use cap 1,000 m², not FAR (6,069 m²), open-space-limited envelope (4 × 1,416 = 5,664 m²) or raw envelope (6,207 m² at 4 storeys)". Verified numbers are in §14.
+**Binding constraint** = the limit that gives the smallest GFA, highlighted in the UI. Demo lot, condo: "Use cap 1,000 m², not FAR (6,069 m²), open-space-limited envelope (4 × 1,416 = 5,664 m²) or raw envelope (7,312 m² at 4 storeys with openings on auto; 6,207 m² with windows on every edge)". Verified numbers are in §14.
 
 ## 7. Design generators (≥ 2 that pass, per type)
 Each generator → `Design { floors: {poly, z0, z1, use}[], roof, metrics }`. All floor plates are clipped to the envelope slice at that floor's **top** height (conservative).
@@ -110,6 +110,8 @@ Each generator → `Design { floors: {poly, z0, z1, use}[], roof, metrics }`. Al
 | **A. Compact block** | max footprint (envelope ∩ open-space limit), as few floors as needed to reach the target GFA | low and wide; e.g. condo 3 floors, which stays in setback class 1. BMA 50 exempts residential "≤ 3 storeys **or** ≤ 10 m" and ≤ 1,000 m²; 3 storeys at 10.5 m incl. parapet qualifies by storey count. That reading is an assumption to state. |
 | **B. Courtyard** | footprint = slice minus a central courtyard (inner offset); good for cross-ventilation and a typical Bangkok shophouse-courtyard type | 4 floors around a planted court |
 | **C. Slim bar + garden** | rectangle along the plot's principal axis (min-area bounding rectangle) clipped to the envelope, up to H_max; frees a large garden for the permeable 50 % | 5 floors ≤ 16 m, biggest open space |
+
+**Openings per façade (edges on auto):** each generator marks every façade segment `openings: true|false`. A façade gets windows only where it stands ≥ 2 m (storeys 1–2, ≤ 9 m) or ≥ 3 m (storey 3+ or above 9 m) from the neighbour boundary it faces; closer façades are blank. Every design must keep openings on at least one façade per floor (road side, courtyard or garden), or it fails. Edges set to yes/no by the user override this.
 
 Target GFA = min(binding capacity, the user's optional target). Generators shrink the footprint (inset) or drop floors until `check()` passes. If none can pass, the card says why (e.g. "plot too small: envelope empty above 3 m").
 
@@ -129,7 +131,7 @@ Each row: **status · measured value · limit · clause · one-line explanation*
 | Free-standing building, not row units (no new ห้องแถว/ตึกแถว) | Ordinance 5(10) |
 | 2:1 plane at every floor-plate vertex | BMA 49 |
 | Road setback by width class | BMA 50 |
-| Openings distance 2 / 3 m | BMA 54 |
+| Every façade with openings is ≥ 2 / 3 m from the neighbour boundary it faces; blank façades only need the clearance; ≥ 1 façade with openings per floor | BMA 54 |
 | All-round clearance 1 / 2 m | BMA 55 |
 | Canal planted strip | Plan 40 |
 | Frontage > 1/8 perimeter, within 20 m of the road; or "landlocked" warning | BMA 53 |
@@ -173,10 +175,11 @@ The checker is **independent of the generators**: it re-measures the final geome
 2. Plot edges on roads are the right-of-way line; road widths are estimated from building gaps or polygons (editable).
 3. Flat site at road level.
 4. Hotels: banned for new construction in sub-area 1 (ordinance 5(4)). Existing hotels: buildings and uses from before 1987 may continue (ordinance cl. 10–13), small lodgings may fall outside the Hotel Act, and some may not comply.
-5. Retail is treated as a "department store" for the 300 m² ordinance cap (conservative).
-6. Openings assumed on all neighbour edges unless toggled off.
-7. All roads within 60 m apply the 2:1 rule (conservative vs "nearest road").
-8. Not modelled: parking layout, fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the 2027 draft plan.
+5. A shop is not a "department store": the shop type is capped at 1,000 m² (plan 31), not the ordinance's 300 m² (5(13)). Candidate's decision.
+6. Openings are decided per façade (blank walls near the boundary, windows where there is room); the user can force any edge to yes/no. Candidate's decision.
+7. All roads within 60 m apply the 2:1 rule (conservative vs the literal "nearest road"). Candidate's decision.
+8. Demo plot: the vacant lot is assumed to get access to Khaosan Road through the shophouse strip in front of it (labelled on screen). Candidate's decision.
+9. Not modelled: parking layout, fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the 2027 draft plan.
 
 ## 14. Verified numbers: demo lot (OSM way 1510189893), computed with shapely in local metres
 Use these as test fixtures; the app's engine should reproduce them to within ±1 %.
@@ -188,10 +191,12 @@ Use these as test fixtures; the app's engine should reproduce them to within ±1
 | FAR cap (3 × A) | 6,069 m² |
 | Envelope, 4 storeys (3.5 + 3 × 3.0 = 12.5 m, + 1 m parapet = 13.5 m); storeys 1–2 inset 2 m, 3–4 inset 3 m | **6,207 m²** (raw, before open-space limits) |
 | Envelope, 5 storeys (3.5 + 4 × 2.8 = 14.7 m, + 1 m = 15.7 m; clearance 2 m because > 15 m) | 7,670 m² |
+| Same, **openings on auto** (blank walls allowed; clearance only): 4 storeys = 4 × inset 1 m; 5 storeys = 5 × inset 2 m | 7,311.6 m² / 8,205.5 m² (derived from the verified insets) |
+| ↑ The two rows above them are the "all edges = yes" case; keep them as fixtures for that toggle | |
 | Condo: required open space max(10 % × 1,000, 30 % × A) | 607 m² → footprint ≤ 1,416 m² |
 | Condo binding limit | **use cap 1,000 m²** |
 | Khaosan centreline: min distance to lot | 17.7 m → 2:1 limit 2 × (17.7 + 7.5) = 50.5 m, so it doesn't bind (16 m cap binds) |
-| Frontage | none (lot is about 10 m behind Khaosan's south shophouse row): "landlocked" warning unless the user marks a frontage edge |
+| Frontage | none in OSM (lot is about 10 m behind Khaosan's south shophouse row). Demo default: the Khaosan-facing edge is marked "frontage via assumed access strip" (visible label); setbacks and the 2:1 plane are still measured to the real Khaosan road line. Without that mark: "landlocked" warning |
 
 Demo plot ring (lon, lat), closed:
 `[[100.4968775,13.7583556],[100.4970478,13.7583142],[100.4972147,13.7585158],[100.497289,13.7584793],[100.4974152,13.7586667],[100.4970132,13.7588523],[100.4968246,13.7586099],[100.4969495,13.7584969],[100.4968775,13.7583556]]`

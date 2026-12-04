@@ -61,7 +61,7 @@ Outer Rattanakosin is split into sub-areas 1–10 (clause 4). **Sub-area 1** is 
 | **5(10)** | **rowhouses / shophouses** (ห้องแถว ตึกแถว), except rebuilding dilapidated or fire-damaged ones to the BMA's published design (registered monuments: same position, size and form) | **yes: designs must be free-standing, not row units** |
 | 5(11) | crematoria | no |
 | **5(12)** | **private office buildings with > 300 m² total floor area** (ทุกชั้นรวมกัน) | **yes: office cap 300 m²** |
-| **5(13)** | **department stores (ห้างสรรพสินค้า) with > 300 m² total floor area** | **yes: shop cap, see D13 in HANDOFF** |
+| **5(13)** | **department stores (ห้างสรรพสินค้า) with > 300 m² total floor area** | noted only: an ordinary shop is not a department store, so the shop type uses the plan's 1,000 m² (HANDOFF D13) |
 | 5(14) | fuel storage and sale | no |
 | 5(15) | sports venues | no |
 | 5(16) | signs, except street/soi names, official, election, and business-name signs ≤ 5 m² in total | no (noted) |
@@ -106,7 +106,7 @@ Parking (clauses 83–84): condo/apartment **with units ≥ 60 m²** → 1 space
 For a Khaosan plot the binding constraint changes with building type:
 - **Condo/apartment:** usually the **1,000 m² total-floor-area cap** (plan), not FAR or height.
 - **Office:** 300 m² (ordinance 5(12)), far below FAR.
-- **Commercial/shop:** 300 m² department-store cap (ordinance 5(13)) vs 1,000 m² (plan 31). Which one applies to an ordinary shop building is a reading decision (HANDOFF D13).
+- **Commercial/shop:** **1,000 m²** (plan 31). The ordinance's 300 m² cap (5(13)) is for department stores only; candidate checked and decided (HANDOFF D13).
 - **Detached house:** no FAR/OSR, but 16 m, 30 % open space and setbacks apply.
 - **Hotel:** not permitted for new construction (ordinance 5(4)).
 - **Height:** 16 m (ordinance 5(17)), often further cut by the 2:1 road rule on narrow sois.

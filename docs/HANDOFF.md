@@ -26,10 +26,12 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 | D10 | No runtime calls to Thai government servers | They geo-block foreign IPs (403 / connection reset) |
 | D11 | Stack: Vite+React+TS, MapLibre+OpenFreeMap, terra-draw, clipper2, Three.js; Vercel | Candidate confirmed React and Vercel (hosts other projects there) |
 | D12 | Envelope as 0.25 m slices → bands; two building-level regimes (setback class; ≤ 15 m vs > 15 m) | Handles the sloped 2:1 plane on any concave plot; rules that depend on the whole building can't be per-slice |
-| D13 | Conservative readings: retail = "department store" (300 m² cap, ordinance 5(13)); 2:1 applied for all roads within 60 m; openings assumed on all neighbour edges | Stated as assumptions; put to the candidate 2026-12-04 15:00 UTC (answer pending; treat as default until answered) |
+| D13 | **Shop cap 1,000 m²** (plan 31(12)); the ordinance's 300 m² (5(13)) applies to department stores only | Candidate checked and decided, 2026-12-04 |
+| D13b | **Openings decided per side** (edge setting auto / yes / no, default auto): blank walls may stand at the clearance line; façades with windows must be 2 / 3 m back; every floor needs ≥ 1 façade with openings | Candidate's decision, 2026-12-04. Keeps narrow plots buildable. Envelope and checklist changes in `architecture.md` §4, §5, §7, §8 |
+| D13c | **2:1 rule applied to every public road within 60 m** (not only the nearest) | Candidate's decision, 2026-12-04. Conservative: can only shrink the envelope |
 | D15 | Designs are free-standing buildings, never row units | Ordinance 5(10) bans new rowhouses/shophouses (ห้องแถว ตึกแถว); BMA 55 clearance already keeps designs off the side boundaries. Added as a checklist row |
 | D16 | Road widths: Ratchadamnoen Klang 60 m (kept), Phra Athit 12 m (was 10) | Esri imagery check with a 1 m gauge (`research/img/roadwidth_*.jpg`); neither changes a setback class |
-| D14 | Default demo plot = the real vacant lot behind Khaosan's south side (OSM way 1510189893, 2,022.9 m²) | A real developable, irregular site; landlocked, so a frontage assumption is needed |
+| D14 | Default demo plot = the real vacant lot behind Khaosan's south side (OSM way 1510189893, 2,022.9 m²), with the Khaosan-facing edge marked "frontage via assumed access strip" (visible label); plus a second preset of a real street-front plot | A real developable, irregular site; landlocked, so a frontage assumption is needed. Candidate confirmed, 2026-12-04 |
 
 ## Corrections made during the re-check (keep them in mind)
 - BMA cl. 54 openings: **3 m applies from storey 3 upward OR above 9 m**, whichever starts lower (default floors: from 6.5 m). Fixed in `architecture.md` §5.
@@ -41,7 +43,7 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 1. ⚠️ ศ.1 vs ศ.2: still unconfirmed, but **low impact** (the limits that bind, use caps and the 16 m height, are the same in both). Optional: the candidate can check LandsMaps or the BMA city-plan map from their own browser.
 2. ✅ Sub-area 1: closed (official map), see D4.
 3. ✅ Manual road widths: closed, see D16.
-4. D13 conservative readings + demo-plot frontage: put to the candidate; record answers here.
+4. ✅ Readings and demo plot: decided by the candidate (D13, D13b, D13c, D14).
 5. Not modelled (state in write-up): parking layout, fire code, EIA, FAR bonuses, the 2027 draft plan.
 
 ## Submission checklist (from the brief §5–6), for later
@@ -64,6 +66,8 @@ Then `submit_application` via the MCP server with the candidate's details. The s
 - Median building gap overstated Khaosan's width (23.3 m vs 14.7 m).
 - Clause 54 simplified wrongly in the first architecture draft (caught in the re-check).
 - The secondary-source transcription of the ordinance had the clause 5 numbering off by one; caught only by reading the official Gazette scan.
+- The AI defaulted to the conservative 300 m² shop cap (treating any shop as a "department store"); the candidate checked and set 1,000 m².
+- The AI's first default assumed windows on every side, which would make typical 4–5 m Khaosan plots unbuildable above the ground floor; changed to per-side openings.
 
 ## File index
 ```

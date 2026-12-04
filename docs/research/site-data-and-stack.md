@@ -46,7 +46,8 @@ The two manual values were checked against Esri imagery on 2026-12-04 (perpendic
 ### Default demo plot
 - OSM way **1510189893** (`landuse=grass`): a **vacant lot of 2,023 m² (1.26 rai)** on the south side of Khaosan Road, centre about 13.75860, 100.49708. It has 8 vertices, so it's irregular.
 - **It's about 10 m behind Khaosan Road** (street-front shophouses in between); no road touches it in OSM.
-- **Assumption:** the developer also controls the frontage strip to Khaosan. In the UI, the user picks the frontage edge and its road; the checklist flags "no direct public-road frontage" for landlocked plots.
+- **Assumption (confirmed by the candidate):** the developer also controls the frontage strip to Khaosan. The demo opens with the Khaosan-facing edge marked "frontage via assumed access strip" and a visible label. In the UI, the user picks the frontage edge and its road; the checklist flags "no direct public-road frontage" for landlocked plots.
+- **Second preset (to pick in milestone 1):** a real plot that fronts Khaosan Road directly, one click away, so reviewers see a case with no assumption.
 
 ## 2. Stack
 
