@@ -1,0 +1,211 @@
+/**
+ * App state (Zustand). Shared by the map (src/scene) and the panels (src/ui).
+ * Make only additive, small edits here (re-read the file first): two agents use it.
+ *
+ * Flow: inputs (state) change → scheduleCompute() → compute(state, site.ctx) once per animation frame → result.
+ */
+import { create } from 'zustand';
+import type {
+  Assumptions,
+  BuildingType,
+  DesignId,
+  EdgeTag,
+  LonLat,
+  RegimeId,
+  Result,
+  RuleId,
+  SiteData,
+  State,
+  ZoneId,
+} from '../types';
+import { DEFAULT_ASSUMPTIONS } from '../types';
+import { compute } from '../engine/compute';
+import { classifyEdges } from '../site/classifyEdges';
+import { loadSite } from '../site/loadSite';
+import { ringArea } from '../geo/poly';
+import { ringToLocal } from '../geo/project';
+
+export interface AppStore {
+  site: SiteData | null;
+  siteError: string | null;
+  state: State;
+  result: Result | null;
+  presetId: string | null; // null = user drawing
+  selectedDesign: DesignId | null;
+  regimeView: RegimeId | 'auto';
+  hoverEdge: number | null;
+  hoverRule: RuleId | null;
+  dragging: boolean;
+  drawing: boolean;
+  basemap: 'vector' | 'satellite';
+  past: State[];
+  future: State[];
+
+  init(): Promise<void>;
+  applyPreset(id: string): void;
+  /** Set the plot ring (any winding). Re-classifies auto edges; keeps user overrides when the vertex count is unchanged. */
+  setPlot(ring: LonLat[], opts?: { record?: boolean }): void;
+  setEdge(i: number, patch: Partial<EdgeTag>): void;
+  setType(t: BuildingType): void;
+  setZone(z: ZoneId): void;
+  setAssumptions(patch: Partial<Assumptions>): void;
+  selectDesign(id: DesignId | null): void;
+  setRegimeView(r: RegimeId | 'auto'): void;
+  setHoverEdge(i: number | null): void;
+  setHoverRule(r: RuleId | null): void;
+  setDragging(d: boolean): void;
+  setDrawing(d: boolean): void;
+  setBasemap(b: 'vector' | 'satellite'): void;
+  clearPlot(): void;
+  undo(): void;
+  redo(): void;
+}
+
+const EMPTY_STATE: State = { plot: [], edges: [], type: 'residential', zone: 'S1', assumptions: DEFAULT_ASSUMPTIONS };
+
+/** Return the ring CCW in local metres (reverse the lon/lat ring if needed). */
+export function normaliseRing(ring: LonLat[]): LonLat[] {
+  const r = ring.slice();
+  if (r.length > 1) {
+    const a = r[0];
+    const b = r[r.length - 1];
+    if (a[0] === b[0] && a[1] === b[1]) r.pop();
+  }
+  return ringArea(ringToLocal(r)) < 0 ? r.reverse() : r;
+}
+
+let raf = 0;
+
+export const useStore = create<AppStore>((set, get) => {
+  const scheduleCompute = () => {
+    const run = () => {
+      raf = 0;
+      const { site, state } = get();
+      if (!site || state.plot.length < 3) {
+        set({ result: null });
+        return;
+      }
+      try {
+        const result = compute(state, site.ctx);
+        const sel = get().selectedDesign;
+        const keep = sel && result.designs.some((d) => d.design.id === sel && d.design.status === 'ok');
+        const first = result.designs.find((d) => d.design.status === 'ok')?.design.id ?? null;
+        set({ result, selectedDesign: keep ? sel : first });
+      } catch (e) {
+        console.error('compute failed', e);
+        set({ result: null });
+      }
+    };
+    if (typeof requestAnimationFrame === 'undefined') return run();
+    if (!raf) raf = requestAnimationFrame(run);
+  };
+
+  const commit = (next: State, record = true) => {
+    const prev = get().state;
+    set({
+      state: next,
+      past: record ? [...get().past.slice(-49), prev] : get().past,
+      future: record ? [] : get().future,
+    });
+    scheduleCompute();
+  };
+
+  return {
+    site: null,
+    siteError: null,
+    state: EMPTY_STATE,
+    result: null,
+    presetId: null,
+    selectedDesign: null,
+    regimeView: 'auto',
+    hoverEdge: null,
+    hoverRule: null,
+    dragging: false,
+    drawing: false,
+    basemap: 'vector',
+    past: [],
+    future: [],
+
+    async init() {
+      try {
+        const site = await loadSite();
+        set({ site, siteError: null });
+        if (site.presets.length) get().applyPreset(site.presets[0].id);
+      } catch (e) {
+        set({ siteError: String(e) });
+      }
+    },
+
+    applyPreset(id) {
+      const p = get().site?.presets.find((x) => x.id === id);
+      if (!p) return;
+      const plot = normaliseRing(p.ring);
+      const edges = p.edges.length === plot.length ? p.edges.map((e) => ({ ...e })) : classifyEdges(ringToLocal(plot), get().site!.ctx);
+      set({ presetId: id });
+      commit({ ...get().state, plot, edges });
+    },
+
+    setPlot(ring, opts) {
+      const plot = normaliseRing(ring);
+      const site = get().site;
+      const old = get().state;
+      const auto = site ? classifyEdges(ringToLocal(plot), site.ctx) : plot.map(() => ({ kind: 'neighbour' as const, openings: 'auto' as const, auto: true }));
+      const edges =
+        old.edges.length === plot.length ? auto.map((a, i) => (old.edges[i] && !old.edges[i].auto ? old.edges[i] : a)) : auto;
+      commit({ ...old, plot, edges }, opts?.record ?? true);
+    },
+
+    setEdge(i, patch) {
+      const s = get().state;
+      const edges = s.edges.map((e, j) => (j === i ? { ...e, ...patch, auto: false } : e));
+      commit({ ...s, edges });
+    },
+    setType(type) {
+      commit({ ...get().state, type });
+    },
+    setZone(zone) {
+      commit({ ...get().state, zone });
+    },
+    setAssumptions(patch) {
+      const s = get().state;
+      commit({ ...s, assumptions: { ...s.assumptions, ...patch } });
+    },
+    selectDesign(selectedDesign) {
+      set({ selectedDesign });
+    },
+    setRegimeView(regimeView) {
+      set({ regimeView });
+    },
+    setHoverEdge(hoverEdge) {
+      set({ hoverEdge });
+    },
+    setHoverRule(hoverRule) {
+      set({ hoverRule });
+    },
+    setDragging(dragging) {
+      set({ dragging });
+    },
+    setDrawing(drawing) {
+      set({ drawing });
+    },
+    setBasemap(basemap) {
+      set({ basemap });
+    },
+    clearPlot() {
+      set({ presetId: null });
+      commit({ ...get().state, plot: [], edges: [] });
+    },
+    undo() {
+      const { past, state, future } = get();
+      if (!past.length) return;
+      set({ state: past[past.length - 1], past: past.slice(0, -1), future: [state, ...future] });
+      scheduleCompute();
+    },
+    redo() {
+      const { past, state, future } = get();
+      if (!future.length) return;
+      set({ state: future[0], future: future.slice(1), past: [...past, state] });
+      scheduleCompute();
+    },
+  };
+});
