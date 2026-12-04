@@ -9,6 +9,8 @@ import { CLAUSE, thaiUnits } from '../rules/zone';
 /** Smallest plot the engine accepts (m²). An engine guard, not a legal limit. */
 export const MIN_PLOT_AREA = 50;
 /** Overlap with a road corridor or canal below this (m²) is drawing noise. */
+/** Tolerance for road-corridor overlap, metres into the modelled right-of-way. */
+const ROAD_SLACK = 1.5;
 const OVERLAP_TOL = 1;
 
 const m2 = (x: number) => `${(Math.round(x * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1 })} m²`;
@@ -92,12 +94,17 @@ export function analysePlot(plotLonLat: LonLat[], site: SiteContext): PlotInfo {
         });
     }
     // road corridors and canals
+    // Road widths are estimates (building gaps, ±1–2 m) and OSM centrelines sit ±1–2 m off, so a plot drawn
+    // on real building lines routinely grazes the modelled corridor. Only flag plots that reach more than
+    // ROAD_SLACK into it.
     for (const r of site.roads) {
-      const ov = corridorOverlap(shape, r.lines, r.width / 2);
+      const half = r.width / 2 - ROAD_SLACK;
+      if (half <= 0) continue;
+      const ov = corridorOverlap(shape, r.lines, half);
       if (ov > OVERLAP_TOL)
         issues.push({
           level: 'warn',
-          message: `The plot overlaps ${r.name || 'a public road'} by about ${m2(ov)} (modelled ${r.width} m right-of-way). Public roads can't be built on; move the edge back to the road line.`,
+          message: `The plot reaches more than ${ROAD_SLACK} m into ${r.name || 'a public road'} (modelled ${r.width} m right-of-way): about ${m2(ov)} beyond that. Public roads can't be built on; move the edge back to the road line.`,
         });
     }
     for (const c of site.canals) {

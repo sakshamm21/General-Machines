@@ -59,7 +59,7 @@ describe('analysePlot', () => {
     expect(p.valid).toBe(true);
     const msgs = p.issues.map((i) => i.message).join(' | ');
     expect(msgs).toMatch(/Part of the plot is outside/);
-    expect(msgs).toMatch(/overlaps Test Road by about 60/);
+    expect(msgs).toMatch(/reaches more than 1.5 m into Test Road .*about 30/);
     // touching the road line is fine
     const ok = analysePlot(ll(rectRing(-20, 5, 0, 25)), site);
     expect(ok.issues).toEqual([]);
