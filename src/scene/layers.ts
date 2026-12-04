@@ -337,7 +337,7 @@ export function addLayers(map: MlMap): void {
     type: 'fill-extrusion',
     source: SRC.design,
     paint: {
-      'fill-extrusion-color': ['match', ['get', 'part'], 'slab', COLORS.designSlab, 'roof', '#e4dccd', COLORS.designFloor],
+      'fill-extrusion-color': ['match', ['get', 'part'], 'slab', COLORS.designSlab, 'roof', '#e3a93a', COLORS.designFloor],
       'fill-extrusion-base': ['get', 'z0'],
       'fill-extrusion-height': ['get', 'z1'],
       'fill-extrusion-opacity': DESIGN_OPACITY,

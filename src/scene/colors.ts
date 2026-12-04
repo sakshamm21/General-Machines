@@ -20,8 +20,8 @@ export const EDGE_COLORS: Record<EdgeKind, string> = {
 
 export const COLORS = {
   envelope: '#3d7eff',
-  designFloor: '#f4efe6',
-  designSlab: '#3a3a3a',
+  designFloor: '#f6c453',
+  designSlab: '#4a3b2a',
   plot: '#111827',
   contextMeasured: '#c9c4bb',
   contextEstimated: '#e3dfd8',
