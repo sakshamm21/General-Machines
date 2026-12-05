@@ -39,6 +39,8 @@ export interface AppStore {
   dragging: boolean;
   drawing: boolean;
   basemap: 'vector' | 'satellite';
+  /** true while the "Roads and sides" editor is open: the map numbers every edge */
+  showEdgeNumbers: boolean;
   past: State[];
   future: State[];
 
@@ -59,6 +61,7 @@ export interface AppStore {
   setDragging(d: boolean): void;
   setDrawing(d: boolean): void;
   setBasemap(b: 'vector' | 'satellite'): void;
+  setShowEdgeNumbers(v: boolean): void;
   clearPlot(): void;
   /** Call at the start of a vertex drag: records the pre-drag state for undo; then setPlot(ring, { record: false }) per move. */
   beginGesture(): void;
@@ -195,6 +198,7 @@ export const useStore = create<AppStore>((set, get) => {
     dragging: false,
     drawing: false,
     basemap: 'vector',
+    showEdgeNumbers: false,
     past: [],
     future: [],
 
@@ -269,6 +273,9 @@ export const useStore = create<AppStore>((set, get) => {
     },
     setBasemap(basemap) {
       set({ basemap });
+    },
+    setShowEdgeNumbers(showEdgeNumbers) {
+      set({ showEdgeNumbers });
     },
     clearPlot() {
       set({ presetId: null });

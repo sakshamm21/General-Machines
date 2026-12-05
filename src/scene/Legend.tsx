@@ -30,7 +30,7 @@ const hatch = (c: string) => ({
 });
 
 export default function Legend() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false); // the sidebar carries the key colours; the full legend is on demand
   const view = useStore(
     useShallow((s) => {
       const env = currentEnvelope(s);

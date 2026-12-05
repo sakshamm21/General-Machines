@@ -220,3 +220,12 @@
     max-width: 190px;
   }
 }
+.kx-edge-label:not(:has(b)) {
+  padding-left: 7px;
+}
+.kx-edge-label[data-kind='road']:not(:has(b)) {
+  box-shadow: inset 3px 0 0 #e4572e, 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+.kx-edge-label.is-clash {
+  visibility: hidden;
+}

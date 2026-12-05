@@ -118,8 +118,6 @@ function EdgeRow({
 
   const presetTag = preset && preset.edges[i];
   const origin = tag.auto ? 'auto' : presetTag && sameTag(tag, presetTag) ? 'preset' : 'user';
-  const originLabel = origin === 'auto' ? 'auto-detected' : origin === 'preset' ? 'preset' : 'set by you';
-  const originShort = origin === 'auto' ? 'auto' : origin === 'preset' ? 'preset' : 'yours';
 
   const setKind = (kind: EdgeKind) => {
     if (kind === tag.kind) return;
@@ -182,15 +180,8 @@ function EdgeRow({
         <span className="edge-len num" title="Edge length">
           {fmtM(len, 1)}
         </span>
-        <span
-          className={`origin origin-${origin}`}
-          title={origin === 'user' ? 'You changed this edge' : origin === 'preset' ? 'Tagged by the example site' : 'Tagged automatically from the road and canal data'}
-        >
-          <span className="lbl-long">{originLabel}</span>
-          <span className="lbl-short">{originShort}</span>
-        </span>
-        {!tag.auto && ctx ? (
-          <button className="btn-icon" title="Reset to the auto-detected tag" aria-label={`Reset edge ${i + 1} to auto`} data-testid={`edge-reset-${i}`} onClick={() => resetEdge(i)}>
+        {origin === 'user' && ctx ? (
+          <button className="btn-icon" title="Undo your changes to this side" aria-label={`Reset edge ${i + 1} to auto`} data-testid={`edge-reset-${i}`} onClick={() => (presetTag ? setEdge(i, { roadId: undefined, name: undefined, width: undefined, widthSource: undefined, ...presetTag }) : resetEdge(i))}>
             <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -213,7 +204,7 @@ function EdgeRow({
               {options.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
-                  {Number.isFinite(r.d) ? ` · ${fmtNum(r.d, 0)} m` : ''}
+                  {Number.isFinite(r.d) ? ` (${fmtNum(r.d, 0)} m away)` : ''}
                 </option>
               ))}
               <option value="custom">{tag.kind === 'road' ? 'Other road…' : 'Other canal…'}</option>

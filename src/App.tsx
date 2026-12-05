@@ -3,10 +3,7 @@ import MapView from './scene/MapView';
 import { useStore } from './state/store';
 import AboutModal from './ui/AboutModal';
 import Header from './ui/Header';
-import LeftPanel from './ui/LeftPanel';
-import RightPanel from './ui/RightPanel';
-
-type Tab = 'inputs' | 'results';
+import Sidebar from './ui/Sidebar';
 
 const isTyping = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -17,9 +14,7 @@ const isTyping = (t: EventTarget | null) => {
 
 export default function App() {
   const [about, setAbout] = useState(false);
-  const [tab, setTab] = useState<Tab>('results');
   const drawing = useStore((s) => s.drawing);
-  const nPass = useStore((s) => s.result?.designs.filter((d) => d.design.status === 'ok' && d.pass).length ?? 0);
   const closeAbout = useCallback(() => setAbout(false), []);
 
   // Keyboard: undo / redo (outside text fields, so native text undo still works), Esc cancels drawing.
@@ -44,17 +39,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // On narrow screens, drawing needs the map and the hint: show the inputs tab.
-  useEffect(() => {
-    if (drawing) setTab('inputs');
-  }, [drawing]);
-
   return (
-    <div className="app" data-tab={tab}>
+    <div className="app">
       <Header onAbout={() => setAbout(true)} />
 
-      <aside className="panel panel-left" aria-label="Inputs" data-testid="panel-inputs">
-        <LeftPanel />
+      <aside className="panel" aria-label="Plot, building and results" data-testid="panel">
+        <Sidebar />
       </aside>
 
       <main className="map-col" aria-label="Map">
@@ -72,20 +62,6 @@ export default function App() {
           )}
         </div>
       </main>
-
-      <nav className="tabbar" aria-label="Panels">
-        <button className={tab === 'inputs' ? 'is-on' : ''} aria-pressed={tab === 'inputs'} onClick={() => setTab('inputs')} data-testid="tab-inputs">
-          Plot &amp; inputs
-        </button>
-        <button className={tab === 'results' ? 'is-on' : ''} aria-pressed={tab === 'results'} onClick={() => setTab('results')} data-testid="tab-results">
-          Rules &amp; designs
-          {nPass > 0 && <span className="nav-count is-pass">{nPass}</span>}
-        </button>
-      </nav>
-
-      <aside className="panel panel-right" aria-label="Results" data-testid="panel-results">
-        <RightPanel />
-      </aside>
 
       {about && <AboutModal onClose={closeAbout} />}
     </div>
