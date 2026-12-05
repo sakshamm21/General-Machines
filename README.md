@@ -2,6 +2,23 @@
 
 A browser tool that shows what a developer can build on a plot around **Khaosan Road, Bangkok**: the rules that apply (Bangkok Comprehensive Plan 2013 zone ศ.1, the Outer Rattanakosin ordinance and BMA building control), the 3D space the building may fill among the real neighbouring buildings, and concept designs with pass/fail checklists.
 
-Status: research and planning done (plan reviewed twice); build in progress. See `docs/HANDOFF.md`.
+**Live:** https://khaosan-envelope.vercel.app
 
-Data: © OpenStreetMap contributors (ODbL). Research imagery checks: © Esri, Maxar, Earthstar Geographics.
+Status: version one built (all milestones through the property test); see `docs/HANDOFF.md` for decisions and open items.
+
+## Run it
+```bash
+npm install          # .npmrc sets legacy-peer-deps
+npm run dev          # http://localhost:5173
+npm test             # engine unit tests, §14 fixtures, property test (~20 s)
+npm run e2e          # Playwright smoke test
+npm run pipeline     # rebuild public/data/*.geojson from the OSM extract
+```
+
+## How it's built
+- `pipeline/` turns the OSM extract into `public/data/` (buildings with measured or kNN-estimated heights, the public-road whitelist with seeded widths, canals, the sub-area 1 boundary, presets).
+- `src/engine/` is pure TypeScript: `envelope.ts` (plot minus round-ended edge strips per rule, three setback regimes, 2:1 plane, 16 m cap), `capacity.ts` (FAR, use caps, coupled open space, envelope), `designs/` (schemes A, A low-rise, B court, C bar + garden), `check.ts` (an independent checklist that re-measures the final geometry), `compute.ts` (one entry point, run in a Web Worker).
+- `src/rules/zone.ts` holds every number with its clause; `src/scene/` draws everything with MapLibre `fill-extrusion`; `src/ui/` is the panels.
+- Plan and verified numbers: `docs/research/architecture.md`; rules and sources: `docs/research/khaosan-rules.md`.
+
+Data: © OpenStreetMap contributors (ODbL). Basemap: OpenFreeMap © OpenMapTiles. Imagery (satellite toggle and research checks): © Esri, Maxar, Earthstar Geographics.

@@ -9,7 +9,8 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 | 1. Research the rules for Khaosan Road | ✅ done | `research/khaosan-rules.md` |
 | 2. Site data + stack | ✅ done | `research/site-data-and-stack.md`, `research/data/`, `research/scripts/`, `research/img/` |
 | 3. Architecture plan | ✅ done (re-checked, reviewed, fixtures verified) | `research/architecture.md` |
-| 4. Build: M1 de-risk (scaffold, Vercel shell, pipeline, map + context, fill-extrusion spike, plot drawing, edge list), Dec 4 16:00–22:00 UTC | ⏭ **next** | |
+| 4. Build: M1–M3 and most of M4 (scaffold, pipeline, engine, designs A/A-low/B/C, independent checker, map, panels, property test, Playwright smoke, Vercel) | ✅ done Dec 4 ~19:45 UTC (version one) | https://khaosan-envelope.vercel.app, PR from `claude/project-thread-4x2ovx`; see "Build session" below |
+| 5. Candidate's manual test and feature feedback, then M5 write-up and submission | ⏭ **next** | |
 
 ## Decision log (what was decided and why)
 | # | Decision | Why |
@@ -134,3 +135,23 @@ docs/research/img/             OSM-over-imagery and road-width checks (imagery �
 
 ## Opening prompt for the next (coding) session
 > Read CLAUDE.md and docs/HANDOFF.md, then docs/research/architecture.md. Build milestone M1 (de-risk), architecture §12: scaffold Vite + React + TS; deploy the empty shell to Vercel; write `pipeline/build-site-data.ts` from the OSM extract per §3 (osmtogeojson, drop building:part, kNN heights, public-road whitelist with seeded widths, Ratchadamnoen Klang merged into one centreline, canals, sub-area 1 boundary, both presets); render the MapLibre map (OpenFreeMap liberty with its building layers hidden, maxBounds) with fill-extrusion context buildings; spike the envelope rendering with fill-extrusion on preset 1 (one translucent band plus one stack of design floors with floor slabs); add terra-draw plot drawing and the left-panel edge list. Pick and pin a synchronous pure-JS Clipper port. Stop and show me before starting the envelope engine (M2).
+
+## Build session (2026-12-04, 17:00–19:45 UTC, version one)
+Built by one coordinating session and five parallel agents (pipeline, engine, designs + checker, map, panels) against a shared contract (`src/types.ts`, `src/rules/zone.ts`, `src/geo/poly.ts`). Paused 17:18–18:50 UTC on the account's usage limit.
+
+**Results:** 136 Vitest tests pass (engine, §14 fixtures within 0.3 %, pipeline, designs, checker, compute, property test: 200 random + 100 real-road plots × 4 types, 0 checker fails); Playwright smoke test passes; production build deployed.
+
+| # | Decision during the build | Why |
+|---|---|---|
+| B1 | Geometry: clipper2-ts 2.0.1 (pure TS Clipper2), 0.1 mm precision; union/normalise must pass the precision (the 2-arg `unionD` rounds to 1 cm) | Open item 6; the 1 cm rounding was found by the property test |
+| B2 | `compute()` runs in a Web Worker, latest state wins | A full compute with four designs and checklists takes 25–40 ms, too slow for 60 fps dragging on the main thread |
+| B3 | Road-overlap warning only when the plot reaches > 1.5 m into the modelled right-of-way | Widths are gap estimates and OSM centrelines sit 1–2 m off; the default preset raised three false warnings |
+| B4 | Main roads missing from the width table: floor of the p25 building gap if ≤ 25 m over ≥ 20 samples, else the 4 m default ⚠️. **Chao Fa, Bowon Niwet and Sip Sam Hang** fell back to 4 m and need an imagery check | Same method as the research table; above 25 m the gap spans compounds |
+| B5 | Generators inset every envelope band by 2.5 cm | Round strip ends are drawn up to 2 cm inside the true distance (arc tolerance); the independent checker caught designs 1.98 m from a 2 m line |
+| B6 | Landlocked plots: residential capped at 3 storeys (52(6) exemption); shop and office are infeasible with the reason shown | V8: the 6 m access road can't be modelled |
+| B7 | ศ.2 shop frontage test adds up all edges on the same ≥ 16 m road | A frontage drawn as two collinear edges is still one frontage |
+| B8 | House designs default to 400 m² GFA (target GFA input overrides) | Houses have no FAR or use cap, so "max capacity" isn't a realistic house |
+| B9 | Existing buildings whose centre lies inside the plot are hidden on the map | The site is assumed cleared |
+| B10 | `building:levels` wins over `height` in the pipeline (only Phra Sumen Fort differs: 2 levels vs 32 m) | One inconsistent tag |
+
+**Known issues / next:** real-GPU frame rate not measured (the sandbox renders with SwiftShader); width edits add one undo step per keystroke; the legend covers much of the map on phones; edge labels can overlap on very short edges; the sandbox can't load the basemap or Esri tiles, so check visuals on the live site.
