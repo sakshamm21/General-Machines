@@ -122,7 +122,11 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
             <li>
               Building heights: OSM height or levels where tagged; otherwise estimated and drawn in a lighter tone.
             </li>
-            <li>Road widths: OSM width tags, road-area polygons, gaps between building rows, or aerial imagery, in that order; always editable.</li>
+            <li>
+              Road widths: aerial imagery, OSM width tags, road-area polygons or gaps between building rows where they can be measured; otherwise, for
+              main roads, 3 m a lane plus 5 m of kerbs and footpaths (calibrated on the narrowest measured road with each lane count), and 4 m for
+              unmeasured sois, the narrow and stricter case. Always editable.
+            </li>
             <li>Sub-area 1 boundary: traced from the ordinance's annexed map onto OSM roads and waterways.</li>
             <li>Basemap: OpenFreeMap vector tiles; optional satellite view from Esri World Imagery.</li>
           </ul>

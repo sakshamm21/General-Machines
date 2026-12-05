@@ -67,7 +67,7 @@ export interface State {
 
 // ---------------------------------------------------------------- site data
 
-export type WidthSource = 'osm' | 'polygon' | 'gap_p25' | 'manual' | 'default' | 'user';
+export type WidthSource = 'osm' | 'polygon' | 'gap_p25' | 'manual' | 'lanes' | 'class' | 'default' | 'user';
 
 /** A public road (after the pipeline's whitelist and dual-carriageway merge), local metres. */
 export interface RoadInfo {
