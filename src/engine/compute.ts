@@ -9,6 +9,7 @@
  * Memoised on the identity of the state's fields and the site (the store replaces objects on change).
  */
 import type {
+  Assumptions,
   Capacity,
   DesignResult,
   EdgeTag,
@@ -25,6 +26,7 @@ import type {
 import * as P from '../geo/poly';
 import { toLocal } from '../geo/project';
 import { useCap } from '../rules/zone';
+import { DEFAULT_ASSUMPTIONS } from '../types';
 import { analysePlot, frontageIssues } from './plot';
 import { computeEnvelope, computeEnvelopes, type EnvelopeInput } from './envelope';
 import { computeCapacity } from './capacity';
@@ -94,8 +96,33 @@ interface Base {
   } | null;
 }
 
-function baseUncached(state: State, site: SiteContext): Base {
+/** Same ranges as the Settings fields and the link decoder (engine guard: the engine is also called directly). */
+const clampTo = (v: unknown, lo: number, hi: number, dflt: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+
+export function sanitizeAssumptions(a: Assumptions | undefined): Assumptions {
+  const d = DEFAULT_ASSUMPTIONS;
+  const x = a ?? d;
+  const mix = Array.isArray(x.flatMix) && x.flatMix.length ? x.flatMix : d.flatMix;
+  const flatMix = mix.map((m, i) => ({
+    ...m,
+    size: clampTo(m.size, 15, 300, d.flatMix[i]?.size ?? 35),
+    share: clampTo(m.share, 0, 1, d.flatMix[i]?.share ?? 0),
+  }));
+  const t = x.targetGfa;
+  return {
+    groundFloor: clampTo(x.groundFloor, 2.4, 6, d.groundFloor),
+    upperResidential: clampTo(x.upperResidential, 2.4, 6, d.upperResidential),
+    upperCommercial: clampTo(x.upperCommercial, 2.4, 6, d.upperCommercial),
+    roof: x.roof === 'pitched' ? 'pitched' : 'flat',
+    efficiency: clampTo(x.efficiency, 0.4, 0.95, d.efficiency),
+    flatMix: flatMix.some((m) => m.share > 0) ? flatMix : d.flatMix,
+    targetGfa: typeof t === 'number' && Number.isFinite(t) && t > 0 ? Math.min(t, 1e6) : null,
+  };
+}
+
+function baseUncached(state0: State, site: SiteContext): Base {
   const t0 = now();
+  const state: State = { ...state0, assumptions: sanitizeAssumptions(state0.assumptions), edges: state0.edges ?? [] };
   let plot: PlotInfo;
   try {
     plot = analysePlot(state.plot, site);

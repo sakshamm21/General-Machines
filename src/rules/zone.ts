@@ -236,7 +236,8 @@ export function upperFloorHeight(type: BuildingType, a: { upperResidential: numb
 
 /** Most storeys that fit under H_MAX with the roof allowance (R7.2). */
 export function maxStoreys(ground: number, upper: number, roof: number, hMax = H_MAX): number {
-  if (ground + roof > hMax) return 0;
+  if (!(ground > 0) || ground + roof > hMax) return 0;
+  if (!(upper > 0)) return 1; // guard: a zero upper storey would allow endless storeys
   return Math.floor((hMax - roof - ground) / upper + 1e-9) + 1;
 }
 

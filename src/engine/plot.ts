@@ -8,6 +8,11 @@ import { CLAUSE, thaiUnits } from '../rules/zone';
 
 /** Smallest plot the engine accepts (m²). An engine guard, not a legal limit. */
 export const MIN_PLOT_AREA = 50;
+/**
+ * Largest plot the engine accepts (m²): 5 ha, about 31 rai. An engine guard, not a legal limit: a building
+ * plot near Khaosan is far smaller, and an outline drawn round whole blocks takes seconds to design.
+ */
+export const MAX_PLOT_AREA = 50000;
 /** Overlap with a road corridor or canal below this (m²) is drawing noise. */
 /** Tolerance for road-corridor overlap, metres into the modelled right-of-way. */
 const ROAD_SLACK = 1.5;
@@ -76,6 +81,11 @@ export function analysePlot(plotLonLat: LonLat[], site: SiteContext): PlotInfo {
     issues.push({
       level: 'error',
       message: `The plot is ${m2(area)}; the tool needs at least ${MIN_PLOT_AREA} m² to place a building.`,
+    });
+  } else if (area > MAX_PLOT_AREA) {
+    issues.push({
+      level: 'error',
+      message: `The outline covers ${(area / 10000).toFixed(1)} ha. The tool is for building plots up to ${MAX_PLOT_AREA / 10000} ha (about ${Math.round(MAX_PLOT_AREA / 1600)} rai): draw one plot, not whole blocks.`,
     });
   }
   const valid = !issues.some((i) => i.level === 'error');
