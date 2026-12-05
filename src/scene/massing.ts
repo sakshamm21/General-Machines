@@ -116,34 +116,39 @@ function maxInset(s: Shape): number {
  */
 export function designGeo(d: Design | null | undefined): FC {
   if (!d || d.status !== 'ok' || !d.floors.length) return emptyFC();
+  // several buildings (design D): each gets its own roof at its own height
+  const stacks = d.buildings?.length ? d.buildings : [{ floors: d.floors, height: d.height }];
+  return fc(stacks.flatMap((b) => stackGeo(b.floors, b.height, d.roof.type)));
+}
+
+function stackGeo(floors: Design['floors'], height: number, roofType: Design['roof']['type']): GeoJSON.Feature[] {
   const out: GeoJSON.Feature[] = [];
-  const last = d.floors.length - 1;
-  d.floors.forEach((f, k) => {
+  if (!floors.length) return out;
+  const last = floors.length - 1;
+  floors.forEach((f, k) => {
     if (!f.shape?.length || !(f.z1 > f.z0)) return;
     // the top storey has no dark slab: seen from above it is the (light) roof
     const bodyTop = k === last ? f.z1 : Math.max(f.z0 + 0.05, f.z1 - SLAB);
     out.push(...polyFeatures(f.shape, { part: 'floor', z0: f.z0, z1: bodyTop, floor: f.index }));
     if (k !== last) out.push(...polyFeatures(offset(f.shape, 0.03), { part: 'slab', z0: bodyTop, z1: f.z1, floor: f.index }));
   });
-  const top = d.floors[d.floors.length - 1];
-  const rise = d.height - top.z1;
+  const top = floors[last];
+  const rise = height - top.z1;
   if (top.shape?.length && rise > 0.05) {
-    if (d.roof.type === 'flat') {
+    if (roofType === 'flat') {
       const ring = difference(top.shape, offset(top.shape, -0.2));
-      out.push(...polyFeatures(ring, { part: 'roof', z0: top.z1, z1: d.height, floor: -1 }));
+      out.push(...polyFeatures(ring, { part: 'roof', z0: top.z1, z1: height, floor: -1 }));
     } else {
       const N = 5;
       const r = maxInset(top.shape) * 0.95;
       for (let k = 0; k < N; k++) {
         const s = k === 0 ? top.shape : offset(top.shape, (-r * k) / N);
         if (!s.length) break;
-        out.push(
-          ...polyFeatures(s, { part: 'roof', z0: top.z1 + (rise * k) / N, z1: top.z1 + (rise * (k + 1)) / N, floor: -1 }),
-        );
+        out.push(...polyFeatures(s, { part: 'roof', z0: top.z1 + (rise * k) / N, z1: top.z1 + (rise * (k + 1)) / N, floor: -1 }));
       }
     }
   }
-  return fc(out);
+  return out;
 }
 
 // ---------------------------------------------------------------- plot
@@ -402,6 +407,7 @@ export interface ViewSel {
 
 /** The selected design if it is feasible. */
 export function currentDesign(s: ViewSel): Design | null {
+  if (s.result?.designsPending) return null; // the designs on hand belong to the previous input
   const d = s.result?.designs.find((x) => x.design.id === s.selectedDesign)?.design;
   return d && d.status === 'ok' ? d : null;
 }
@@ -411,7 +417,8 @@ export function currentRegime(s: ViewSel): RegimeId | null {
   const r = s.result;
   if (!r) return null;
   if (s.regimeView !== 'auto' && r.envelopes[s.regimeView]) return s.regimeView;
-  const d = currentDesign(s);
+  // while designs are pending, keep the selected design's regime so the envelope doesn't jump mid-drag
+  const d = r.designs.find((x) => x.design.id === s.selectedDesign && x.design.status === 'ok')?.design ?? null;
   if (d && r.envelopes[d.regime]) return d.regime;
   if (r.mainRegime && r.envelopes[r.mainRegime]) return r.mainRegime;
   return (Object.keys(r.envelopes)[0] as RegimeId | undefined) ?? null;

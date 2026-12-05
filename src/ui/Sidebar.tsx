@@ -312,7 +312,9 @@ function Results({ result }: { result: Result }) {
           <b>Not permitted here.</b> {result.notPermittedReason || 'This building type is not permitted on this plot.'}
         </div>
       )}
-      {result.capacity && result.permitted && <CapacitySummary capacity={result.capacity} plotArea={result.plot.area} />}
+      {result.capacity && result.permitted && (
+        <CapacitySummary capacity={result.capacity} plotArea={result.plot.area} split={result.designs.find((d) => d.design.id === 'D' && d.design.status === 'ok')} />
+      )}
       {result.permitted && <Designs designs={result.designs} />}
     </>
   );

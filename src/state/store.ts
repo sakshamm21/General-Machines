@@ -87,16 +87,29 @@ export function normaliseRing(ring: LonLat[]): LonLat[] {
 
 let raf = 0;
 
-/** Compute timing for the ?perf overlay (v2, G4): round trip from send to result, main thread view. */
-export const perfStats = { lastMs: 0, samples: [] as number[], runs: 0 };
-let sentAt = 0;
-const notePerf = () => {
-  if (!sentAt) return;
-  const ms = performance.now() - sentAt;
-  sentAt = 0;
+/**
+ * Compute timing for the ?perf overlay (v2, G4): round trip from an input to its answer, main-thread view.
+ * base = plot, envelope, capacity, rules (what follows a drag); full = with the designs. The first full run
+ * (worker start, cold code) is kept out of the samples.
+ */
+export const perfStats = { lastMs: 0, samples: [] as number[], runs: 0, baseLast: 0, baseSamples: [] as number[], warmup: 0 };
+const sentAt = new Map<number, number>();
+const notePerf = (seqNo: number, phase: 1 | 2, computeMs?: number) => {
+  const t = sentAt.get(seqNo);
+  if (t === undefined) return;
+  // base: the round trip; full: the engine's own time (the worker waits for a pause before the designs)
+  const ms = phase === 2 && computeMs !== undefined ? computeMs : performance.now() - t;
+  if (phase === 1) {
+    perfStats.baseLast = ms;
+    perfStats.baseSamples = [...perfStats.baseSamples.slice(-59), ms];
+    return;
+  }
+  sentAt.delete(seqNo);
+  for (const k of [...sentAt.keys()]) if (k < seqNo) sentAt.delete(k);
   perfStats.lastMs = ms;
   perfStats.runs += 1;
-  perfStats.samples = [...perfStats.samples.slice(-59), ms];
+  if (perfStats.runs === 1) perfStats.warmup = ms;
+  else perfStats.samples = [...perfStats.samples.slice(-59), ms];
 };
 
 /** Typing in one field is one undo step (v2, G7): commits with the same key within this window coalesce. */
@@ -108,8 +121,6 @@ let lastAt = 0;
 let worker: Worker | null = null;
 let workerSiteSent = false;
 let seq = 0;
-let inFlight = false;
-let pending = false;
 
 function getWorker(): Worker | null {
   if (worker || typeof Worker === 'undefined') return worker;
@@ -127,6 +138,11 @@ export const useStore = create<AppStore>((set, get) => {
       set({ result: null });
       return;
     }
+    if (result.designsPending) {
+      // the fast first answer: keep showing the previous designs (dimmed, hidden on the map) until they follow
+      set({ result: { ...result, designs: get().result?.designs ?? [] } });
+      return;
+    }
     const sel = get().selectedDesign;
     const keep = sel && result.designs.some((d) => d.design.id === sel && d.design.status === 'ok');
     const first = result.designs.find((d) => d.design.status === 'ok')?.design.id ?? null;
@@ -136,9 +152,10 @@ export const useStore = create<AppStore>((set, get) => {
   const runSync = () => {
     const { site, state } = get();
     try {
-      sentAt = performance.now();
+      const n = ++seq;
+      sentAt.set(n, performance.now());
       const r = compute(state, site!.ctx);
-      notePerf();
+      notePerf(n, 2);
       applyResult(r);
     } catch (e) {
       console.error('compute failed', e);
@@ -154,31 +171,28 @@ export const useStore = create<AppStore>((set, get) => {
       w.postMessage({ type: 'site', ctx: site.ctx });
       workerSiteSent = true;
       w.onmessage = (e: MessageEvent) => {
-        const msg = e.data as { seq: number; result?: Result; error?: string };
-        inFlight = false;
-        notePerf();
+        const msg = e.data as { seq: number; phase?: 1 | 2; result?: Result; error?: string };
+        if (msg.seq < seq && msg.phase === 1) return; // a newer input is on its way
         if (msg.error) {
           console.error('compute failed', msg.error);
           set({ result: null });
-        } else applyResult(msg.result ?? null);
-        if (pending) {
-          pending = false;
-          send();
+          return;
         }
+        notePerf(msg.seq, msg.phase ?? 2, msg.phase === 2 ? msg.result?.ms : undefined);
+        applyResult(msg.result ?? null);
       };
       w.onerror = (e) => {
         // worker unusable (e.g. blocked): fall back to main-thread compute for good
         console.error('compute worker error, falling back', e.message);
         worker?.terminate();
         worker = null;
-        inFlight = false;
         workerSiteSent = false;
         runSync();
       };
     }
-    inFlight = true;
-    sentAt = performance.now();
-    w.postMessage({ type: 'compute', seq: ++seq, state });
+    const n = ++seq;
+    sentAt.set(n, performance.now());
+    w.postMessage({ type: 'compute', seq: n, state });
   };
 
   const scheduleCompute = () => {
@@ -186,15 +200,10 @@ export const useStore = create<AppStore>((set, get) => {
       raf = 0;
       const { site, state } = get();
       if (!site || state.plot.length < 3) {
-        pending = false;
         set({ result: null });
         return;
       }
-      if (inFlight) {
-        pending = true; // send the latest state as soon as the current run returns
-        return;
-      }
-      send();
+      send(); // the worker keeps only the latest input
     };
     if (typeof requestAnimationFrame === 'undefined') return run();
     if (!raf) raf = requestAnimationFrame(run);

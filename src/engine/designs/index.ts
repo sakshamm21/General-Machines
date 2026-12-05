@@ -1,5 +1,6 @@
 /**
- * All design generators for one input: A (+ A_low for residential), B, C. Never throws: a generator that
+ * All design generators for one input: A (+ A_low for residential), B, C, and D (separate buildings) where
+ * the plot holds more than one capped building. Never throws: a generator that
  * fails becomes an 'infeasible' design carrying the error message.
  *
  * BMA 53 / 52(6) wrapper: a building whose road-facing side is ≤ 1/8 of its perimeter (or a landlocked
@@ -12,10 +13,11 @@ import { type GenInput, type Prep, frontageOk, infeasible, prepare, subjectTo526
 import { NAME_A, NAME_A_LOW, designA, designALow } from './a';
 import { NAME_B, designB } from './b';
 import { NAME_C, designC } from './c';
+import { NAME_D, designD } from './d';
 
 export type { GenInput } from './common';
 
-const NAMES: Record<DesignId, string> = { A: NAME_A, A_low: NAME_A_LOW, B: NAME_B, C: NAME_C };
+const NAMES: Record<DesignId, string> = { A: NAME_A, A_low: NAME_A_LOW, B: NAME_B, C: NAME_C, D: NAME_D };
 
 const LANDLOCKED_COMMERCIAL =
   'no public-road frontage: a shop or office must have its road side > 1/8 of its perimeter (BMA 53), ' +
@@ -75,5 +77,13 @@ export function generateDesigns(gin: GenInput): Design[] {
   if (b) out.push(b);
   const c = guarded(prep, 'C', () => withFrontage(prep, 'C', (n) => designC(prep, n)));
   if (c) out.push(c);
+  // D · separate buildings: only when the plot holds more than one capped building (shown only when it works)
+  const d = guarded(prep, 'D', () =>
+    designD(prep, (g) => {
+      const p = prepare(g);
+      return withFrontage(p, 'A', (n) => designA(p, n));
+    }),
+  );
+  if (d && d.status === 'ok') out.push(d);
   return out;
 }

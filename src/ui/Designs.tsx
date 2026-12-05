@@ -22,18 +22,25 @@ const STATUS_META: Record<CheckStatus, { label: string; color: string; Icon: typ
 export default function Designs({ designs }: { designs: DesignResult[] }) {
   const selected = useStore((s) => s.selectedDesign);
   const select = useStore((s) => s.selectDesign);
-  if (!designs.length) return <p className="muted small">No concept designs for this input.</p>;
+  const pending = useStore((s) => !!s.result?.designsPending);
+  if (!designs.length) return <p className="muted small">{pending ? 'Working out the designs…' : 'No concept designs for this input.'}</p>;
   const ok = designs.filter((d) => d.design.status === 'ok');
   const passing = ok.filter((d) => d.pass).length;
   const current = designs.find((d) => d.design.id === selected && d.design.status === 'ok');
 
   return (
-    <div className="designs" data-section="designs">
+    <div className={`designs ${pending ? 'is-pending' : ''}`} data-section="designs" aria-busy={pending}>
       <div className="designs-head">
         <h3>Concept designs</h3>
-        <span className={`designs-count ${passing > 0 ? 'is-pass' : 'is-fail'}`}>
-          {fmtInt(passing)} of {fmtInt(designs.length)} pass
-        </span>
+        {pending ? (
+          <span className="designs-count is-updating" data-testid="designs-updating">
+            Updating…
+          </span>
+        ) : (
+          <span className={`designs-count ${passing > 0 ? 'is-pass' : 'is-fail'}`}>
+            {fmtInt(passing)} of {fmtInt(designs.length)} pass
+          </span>
+        )}
       </div>
       <p className="muted small">Select one to see it on the map and check it against every rule.</p>
       <div className="dz-list">
@@ -99,6 +106,7 @@ function DesignDetail({ d }: { d: DesignResult }) {
         </span>
       </div>
       <dl className="dz-facts">
+        {g.buildings && g.buildings.length > 1 && <Metric k="Buildings" v={fmtInt(g.buildings.length)} />}
         <Metric k="Floor area" v={fmtArea(m.gfa, 0)} />
         <Metric k="Footprint" v={fmtArea(m.footprint, 0)} />
         <Metric k="Open space" v={fmtArea(m.openSpace, 0)} />
@@ -120,10 +128,43 @@ function FloorSchedule({ d }: { d: DesignResult }) {
   const plotArea = useStore((s) => s.result?.plot.area ?? 0);
   const res = !!g.metrics.flatCounts;
   const floors = [...g.floors].sort((a, b) => a.z0 - b.z0);
-  const flatsOf = (f: (typeof floors)[number]) => (f.flats ? f.flats.studio + f.flats.one + f.flats.two : 0);
-  const sum = (k: (f: (typeof floors)[number]) => number) => floors.reduce((s, f) => s + k(f), 0);
+  type F = (typeof floors)[number];
+  const flatsOf = (f: F) => (f.flats ? f.flats.studio + f.flats.one + f.flats.two : 0);
+  const sum = (k: (f: F) => number) => floors.reduce((s, f) => s + k(f), 0);
   const gfa = sum((f) => f.area);
   const net = sum((f) => f.net ?? 0);
+  // several buildings (design D): one block of rows per building
+  const groups: { label?: string; floors: F[] }[] =
+    g.buildings && g.buildings.length > 1
+      ? g.buildings.map((b, i) => ({
+          label: `Building ${i + 1} · ${plural(b.floors.length, 'storey')} · ${fmtArea(b.gfa, 0)} · ${fmtM(b.height)}`,
+          floors: [...b.floors].sort((x, y) => x.z0 - y.z0),
+        }))
+      : [{ floors }];
+  const cols = 5;
+  const rowFor = (f: F, i: number, key: string) => (
+    <tr key={key}>
+      <td>{i === 0 ? 'G' : i + 1}</td>
+      <td>
+        {fmtNum(f.z0, 1)}–{fmtNum(f.z1, 1)} m
+      </td>
+      <td>{fmtNum(f.area, 0)}</td>
+      <td>{fmtNum(f.net ?? 0, 0)}</td>
+      {res ? (
+        <td title={f.flats ? `${f.flats.studio} studio · ${f.flats.one} 1-bed · ${f.flats.two} 2-bed` : ''}>
+          {flatsOf(f)}
+          {f.flats && (
+            <span className="sched-mix">
+              {' '}
+              ({f.flats.studio}·{f.flats.one}·{f.flats.two})
+            </span>
+          )}
+        </td>
+      ) : (
+        <td className="sched-use">{f.use}</td>
+      )}
+    </tr>
+  );
   return (
     <details className="sched" open data-testid="floor-schedule">
       <summary>Floor by floor</summary>
@@ -144,31 +185,18 @@ function FloorSchedule({ d }: { d: DesignResult }) {
           </tr>
         </thead>
         <tbody>
-          {floors
-            .map((f, i) => (
-              <tr key={f.index}>
-                <td>{i === 0 ? 'G' : i + 1}</td>
-                <td>
-                  {fmtNum(f.z0, 1)}–{fmtNum(f.z1, 1)} m
-                </td>
-                <td>{fmtNum(f.area, 0)}</td>
-                <td>{fmtNum(f.net ?? 0, 0)}</td>
-                {res ? (
-                  <td title={f.flats ? `${f.flats.studio} studio · ${f.flats.one} 1-bed · ${f.flats.two} 2-bed` : ''}>
-                    {flatsOf(f)}
-                    {f.flats && (
-                      <span className="sched-mix">
-                        {' '}
-                        ({f.flats.studio}·{f.flats.one}·{f.flats.two})
-                      </span>
-                    )}
-                  </td>
-                ) : (
-                  <td className="sched-use">{f.use}</td>
-                )}
-              </tr>
-            ))
-            .reverse()}
+          {groups.flatMap((grp, gi) => [
+            ...(grp.label
+              ? [
+                  <tr key={`b${gi}`} className="sched-bldg">
+                    <th scope="rowgroup" colSpan={cols}>
+                      {grp.label}
+                    </th>
+                  </tr>,
+                ]
+              : []),
+            ...grp.floors.map((f, i) => rowFor(f, i, `${gi}-${f.index}`)).reverse(),
+          ])}
         </tbody>
         <tfoot>
           <tr>

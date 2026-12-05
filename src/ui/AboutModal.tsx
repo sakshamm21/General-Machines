@@ -116,6 +116,12 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
             <li>
               Planted area is 50 % of the open space actually provided (plot minus footprint), the stricter reading.
             </li>
+            <li>
+              <b>Separate buildings (design D)</b>: the condominium cap (plan cl. 31(11)) and the office cap (ordinance cl. 5(12)) are worded per building, while FAR
+              and open space count every building on the plot (plan cl. 4). Where the plot has room, D puts up two or more buildings, each under the cap. This is a
+              reading, flagged as a warning in D's checklist; the one-building designs stay the main answer. The buildings keep their own clearances (BMA 55 ¶3), and
+              windows facing the other building stay as far from it as from a boundary drawn between them (the tool's conservative reading of cl. 54).
+            </li>
           </ol>
 
           <h3>Not modelled</h3>

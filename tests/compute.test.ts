@@ -19,7 +19,7 @@ describe('compute on the corner preset', () => {
     expect(res.capacity!.maxGfa).toBeCloseTo(1000, 0);
     expect(res.capacity!.bindingId).toBe('usecap');
     expect(res.designs.filter((d) => d.pass).length).toBeGreaterThanOrEqual(2);
-    expect(res.designs.map((d) => d.design.id)).toEqual(['A', 'A_low', 'B', 'C']);
+    expect(res.designs.map((d) => d.design.id)).toEqual(['A', 'A_low', 'B', 'C', 'D']);
     expect(res.rules.length).toBeGreaterThan(0);
     expect(res.mainRegime).toBe(res.designs.find((d) => d.pass)!.design.regime);
     expect(res.ms).toBeLessThan(2000);

@@ -23,7 +23,7 @@ import type {
 } from '../types';
 import { Clipper, FillRule } from 'clipper2-ts';
 import * as P from '../geo/poly';
-import { fitFlats, parkingRequired, PARKING_FLAT_MIN } from './flats';
+import { fitFlats, parkingRequired, PARKING_FLAT_MIN, type FlatFit, type Parking } from './flats';
 import {
   CLAUSE,
   H_MAX,
@@ -173,6 +173,67 @@ function distToBoundary(p: Pt, s: Shape): number {
   return d;
 }
 
+// ---------------------------------------------------------------- buildings (several on one plot: design D)
+
+interface Bldg {
+  /** floor plates from the ground up (contiguous) */
+  plates: Shape[];
+  /** [z0, z1] of each storey */
+  z: [number, number][];
+  areas: number[];
+  storeys: number;
+  zTop: number;
+  height: number;
+  gfa: number;
+  cls: ReturnType<typeof setbackClass>;
+  clr: number;
+  /** min distance to each plot edge */
+  dist: number[];
+}
+
+/** Shortest distance between two shapes (0 when they touch or overlap). */
+function shapeGap(s: Shape, t: Shape): number {
+  if (P.area(P.intersection(s, t)) > 1e-6) return 0;
+  let d = Infinity;
+  for (const [a, b] of P.edgesOf(s)) d = Math.min(d, P.minDistShapeToSegment(t, a, b));
+  return d;
+}
+
+/** Gap between every pair of buildings, over their storeys at overlapping heights, with the gap BMA 55 ¶3 needs. */
+function pairGaps(bs: Bldg[]): { b: number; c: number; d: number; need: number }[] {
+  const out: { b: number; c: number; d: number; need: number }[] = [];
+  for (let b = 0; b < bs.length; b++)
+    for (let c = b + 1; c < bs.length; c++) {
+      let d = Infinity;
+      bs[b].plates.forEach((s, i) =>
+        bs[c].plates.forEach((t, j) => {
+          const [z0, z1] = bs[b].z[i];
+          const [w0, w1] = bs[c].z[j];
+          if (z1 > w0 && w1 > z0) d = Math.min(d, shapeGap(s, t));
+        }),
+      );
+      out.push({ b, c, d, need: bs[b].clr + bs[c].clr });
+    }
+  return out;
+}
+
+function sumFits(fs: FlatFit[]): FlatFit {
+  const counts = { studio: 0, one: 0, two: 0 };
+  for (const f of fs) for (const k of Object.keys(counts) as (keyof typeof counts)[]) counts[k] += f.counts[k];
+  return {
+    floors: fs.flatMap((f) => f.floors),
+    counts,
+    flats: fs.reduce((s, f) => s + f.flats, 0),
+    net: fs.reduce((s, f) => s + f.net, 0),
+    sellable: fs.reduce((s, f) => s + f.sellable, 0),
+  };
+}
+
+function parkingSum(ps: Parking[]): Parking {
+  const strict = ps.some((p) => p.strict !== undefined) ? ps.reduce((s, p) => s + (p.strict ?? p.spaces), 0) : undefined;
+  return { ...ps[0], spaces: ps.reduce((s, p) => s + p.spaces, 0), ...(strict !== undefined ? { strict } : {}) };
+}
+
 // ---------------------------------------------------------------- the checklist
 
 export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
@@ -210,6 +271,54 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
   const dist: number[][] = plates.map((s) => E.map((e) => P.minDistShapeToSegment(s, e.a, e.b)));
   const minToEdge = (i: number) => Math.min(...dist.map((d) => d[i]));
 
+  // ---- buildings: the connected parts of the ground floor. Every part of an upper plate goes to the building
+  // it overlaps most. Found again from the plates here; the design's own list of buildings is never read.
+  const groundParts = P.components(floors[0].shape);
+  const bPlates: Shape[][] = groundParts.map((g) => [g]);
+  let stray = 0;
+  for (let fi = 1; fi < floors.length; fi++) {
+    const got: Shape[][] = groundParts.map(() => []);
+    for (const c of P.components(floors[fi].shape)) {
+      let best = -1;
+      let bestA = 1e-6;
+      groundParts.forEach((g, b) => {
+        const ov = P.area(P.intersection(c, g));
+        if (ov > bestA) {
+          bestA = ov;
+          best = b;
+        }
+      });
+      if (best < 0) stray++;
+      else got[best].push(c);
+    }
+    got.forEach((g, b) => bPlates[b].push(g.flat()));
+  }
+  const bldgs: Bldg[] = bPlates.map((ps) => {
+    let n = 0;
+    while (n < ps.length && ps[n].length) n++;
+    for (let k = n; k < ps.length; k++) if (ps[k].length) stray++; // a plate above a missing storey
+    const bp = ps.slice(0, n);
+    const bAreas = bp.map((x) => P.area(x));
+    const bGfa = bAreas.reduce((t, x) => t + x, 0);
+    const top = floors[n - 1].z1;
+    const h = top + roofAllow;
+    return {
+      plates: bp,
+      z: floors.slice(0, n).map((f) => [f.z0, f.z1] as [number, number]),
+      areas: bAreas,
+      storeys: n,
+      zTop: top,
+      height: h,
+      gfa: bGfa,
+      cls: setbackClass(type, n, h, bGfa, top),
+      clr: clearance(h),
+      dist: E.map((e) => Math.min(...bp.map((x) => P.minDistShapeToSegment(x, e.a, e.b)))),
+    };
+  });
+  const multi = bldgs.length > 1;
+  const bName = (b: number) => `building ${b + 1}`;
+  const list = (f: (b: Bldg, i: number) => string) => bldgs.map((b, i) => `B${i + 1} ${f(b, i)}`).join(', ');
+
   // ---- use
   const roadFront = new Map<string, number>();
   for (const e of E) if (e.kind === 'road' && e.width >= WIDE_ROAD) roadFront.set(e.key, (roadFront.get(e.key) ?? 0) + e.len);
@@ -224,20 +333,39 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     clause: type === 'hotel' ? CLAUSE.hotel : 'Plan 2013 cl. 31; Ord. 2530 cl. 5',
     explain: uc.permitted ? 'The type is allowed in sub-area 1 (within its cap).' : uc.reason ?? 'Not permitted here.',
   });
+  // the condominium cap (plan cl. 31(11)) and the office cap (ord. 5(12)) are worded per building; the shop cap
+  // counts the business's operating area (plan cl. 4), so several shop buildings still share one cap
+  const perBuilding = multi && (type === 'residential' || type === 'office');
+  const capWorst = perBuilding ? Math.max(...bldgs.map((b) => b.gfa)) : gfa;
   row({
     id: 'usecap',
-    label: 'Floor area ≤ use cap',
-    status: uc.cap === null ? 'na' : gfa <= uc.cap + 1e-6 ? 'pass' : 'fail',
-    measured: m2(gfa),
-    limit: uc.cap === null ? 'no cap' : `≤ ${m2(uc.cap)}`,
+    label: perBuilding ? 'Floor area ≤ use cap, each building' : 'Floor area ≤ use cap',
+    status: uc.cap === null ? 'na' : capWorst <= uc.cap + 1e-6 ? 'pass' : 'fail',
+    measured: perBuilding ? list((b) => m2(b.gfa)) : m2(gfa),
+    limit: uc.cap === null ? 'no cap' : `≤ ${m2(uc.cap)}${perBuilding ? ' per building' : ''}`,
     clause: uc.clause,
     explain:
       uc.cap === null
         ? 'Detached houses have no floor-area cap.'
-        : type === 'shop' || type === 'office'
-          ? 'Applied to total floor area (the law says operating area: conservative).'
-          : 'Total floor area of all storeys.',
+        : perBuilding
+          ? `Each building's floor area, all storeys (${bldgs.length} buildings, ${m2(gfa)} in all).`
+          : type === 'shop' || type === 'office'
+            ? `Applied to total floor area (the law says operating area: conservative)${multi ? ', across all the buildings' : ''}.`
+            : 'Total floor area of all storeys.',
   });
+  if (perBuilding && uc.cap !== null)
+    row({
+      id: 'capreading',
+      label: 'Cap read per building',
+      status: 'warn',
+      measured: `${bldgs.length} buildings, ${m2(gfa)} in all`,
+      limit: `≤ ${m2(uc.cap)} per building`,
+      clause: `${uc.clause}; Plan 2013 cl. 4`,
+      explain:
+        type === 'residential'
+          ? `The plan caps a condominium building (อาคารอยู่อาศัยรวม) at ${m2(uc.cap)}, while FAR and OSR count every building on the plot (cl. 4). Read per building here; if the authority reads the cap per plot, this design fails and the one-building designs apply.`
+          : `The ordinance caps a private office building at ${m2(uc.cap)}, while FAR and OSR count every building on the plot (plan cl. 4). Read per building here; if the authority reads the cap per plot, this design fails and the one-building designs apply.`,
+    });
 
   // ---- FAR, OSR, planted
   const far = ZONES[zone].far;
@@ -312,17 +440,41 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
   });
 
   // ---- free-standing (no row units)
-  const pieces = Math.max(...plates.map((s) => P.polygons(s).length));
+  const pieces = Math.max(...bldgs.flatMap((b) => b.plates.map((x) => P.polygons(x).length)));
   const minAll = Math.min(...E.map((_, i) => minToEdge(i)));
+  const gaps = pairGaps(bldgs);
+  const minGap = gaps.length ? Math.min(...gaps.map((g) => g.d)) : Infinity;
   row({
     id: 'freestanding',
-    label: 'Free-standing building (no row units)',
-    status: pieces === 1 && minAll >= 1 - TOL ? 'pass' : 'fail',
-    measured: pieces === 1 ? `one block, ${m(minAll)} from the nearest boundary` : `${pieces} separate blocks`,
-    limit: 'one detached block',
+    label: multi ? 'Free-standing buildings (no row units)' : 'Free-standing building (no row units)',
+    status: pieces === 1 && stray === 0 && minAll >= 1 - TOL && minGap >= 2 - TOL ? 'pass' : 'fail',
+    measured:
+      stray > 0
+        ? `${stray} floor plate part${stray > 1 ? 's' : ''} not above a ground floor`
+        : pieces !== 1
+          ? `a storey in ${pieces} separate blocks`
+          : multi
+            ? `${bldgs.length} detached blocks, ${m(minGap)} apart, ${m(minAll)} from the nearest boundary`
+            : `one block, ${m(minAll)} from the nearest boundary`,
+    limit: multi ? 'detached blocks, each one piece' : 'one detached block',
     clause: CLAUSE.rowhouse,
-    explain: 'New rowhouses / shophouses are banned; the building must stand clear of every boundary.',
+    explain: multi
+      ? 'New rowhouses / shophouses are banned; each building is one block standing clear of every boundary and of the others.'
+      : 'New rowhouses / shophouses are banned; the building must stand clear of every boundary.',
   });
+  if (multi) {
+    const worst = gaps.reduce((x, y) => (y.d - y.need < x.d - x.need ? y : x), gaps[0]);
+    row({
+      id: 'separation',
+      label: 'Buildings apart by their own clearances',
+      status: worst.d >= worst.need - TOL ? 'pass' : 'fail',
+      measured: `${m(worst.d)} between ${bName(worst.b)} and ${bName(worst.c)}`,
+      limit: `≥ ${m(worst.need)} (${bldgs[worst.b].clr} m + ${bldgs[worst.c].clr} m)`,
+      clause: CLAUSE.separation,
+      explain:
+        "Each building keeps its own BMA 55 clearance (1 m, 2 m above 15 m), which can't be shared with another building's, so the gap is the sum. Measured between every pair of storeys at the same height.",
+    });
+  }
 
   // ---- BMA 50 road setbacks, per road
   const roadGroups = new Map<string, Edge[]>();
@@ -341,15 +493,16 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     let worst = Infinity;
     let req = 0;
     let measured = Infinity;
-    for (const e of es) {
-      const s = roadSetback(e.width, cls);
-      const d = minToEdge(e.i);
-      if (d - s < worst) {
-        worst = d - s;
-        req = s;
-        measured = d;
+    for (const e of es)
+      for (const b of bldgs) {
+        const s = roadSetback(e.width, b.cls);
+        const d = b.dist[e.i];
+        if (d - s < worst) {
+          worst = d - s;
+          req = s;
+          measured = d;
+        }
       }
-    }
     const e0 = es[0];
     row({
       id: `setback:${key}`,
@@ -358,7 +511,7 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
       measured: m(measured),
       limit: `≥ ${m(req)}`,
       clause: CLAUSE.setback,
-      explain: `Class ${cls} building on a ${(Math.round(e0.width * 10) / 10).toString()} m road${req === 0 ? ': no setback, the clearance applies' : ''}; measured from the plot's road edge.`,
+      explain: `${multi ? `Class ${[...new Set(bldgs.map((b) => b.cls))].join(' / ')} buildings` : `Class ${cls} building`} on a ${(Math.round(e0.width * 10) / 10).toString()} m road${req === 0 ? ': no setback, the clearance applies' : ''}; measured from the plot's road edge.`,
     });
   }
 
@@ -417,24 +570,24 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     else {
       let worst = Infinity; // min over checks of 2 × distance to the far side − z
       let worstName = '';
-      floors.forEach((f, fi) => {
-        const z = f.z1 + (fi === floors.length - 1 ? roofAllow : 0);
+      bldgs.forEach((b) => b.plates.forEach((shape: Shape, fi: number) => {
+        const z = b.z[fi][1] + (fi === b.storeys - 1 ? roofAllow : 0);
         for (const e of roadEdges) {
-          const d = dist[fi][e.i] + e.width;
+          const d = P.minDistShapeToSegment(shape, e.a, e.b) + e.width;
           if (2 * d - z < worst) {
             worst = 2 * d - z;
             worstName = e.name;
           }
         }
         for (const l of lines)
-          for (const [a, b] of l.segs) {
-            const d = P.minDistShapeToSegment(f.shape, a, b) + l.w / 2;
+          for (const [a, q] of l.segs) {
+            const d = P.minDistShapeToSegment(shape, a, q) + l.w / 2;
             if (2 * d - z < worst) {
               worst = 2 * d - z;
               worstName = l.name;
             }
           }
-      });
+      }));
       row({
         id: 'twoToOne',
         label: '2:1 height plane',
@@ -447,24 +600,38 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     }
   }
 
-  // ---- BMA 54 openings
+  // ---- BMA 54 openings (and, between buildings on one plot, the tool's reading: 2 × the distance)
   {
     const neigh = E.filter((e) => e.kind === 'neighbour');
     let fails = 0;
+    let facingOther = 0;
     let offPlate = 0;
     let closest = Infinity;
-    const noWindowFloors: number[] = [];
+    let closestOther = Infinity;
+    const noWindow: string[] = [];
+    // window façades by building and storey (for the facing test between buildings)
+    const byOwner = new Map<string, { a: Pt; b: Pt }[]>();
+    if (multi)
+      floors.forEach((f, fi) => {
+        for (const x of design.facades ?? []) {
+          if (x.floor !== f.index || !x.openings) continue;
+          const mid: Pt = [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2];
+          const c = bldgs.findIndex((b) => fi < b.storeys && distToBoundary(mid, b.plates[fi]) <= 0.05);
+          if (c >= 0) byOwner.set(`${fi}|${c}`, [...(byOwner.get(`${fi}|${c}`) ?? []), x]);
+        }
+      });
     floors.forEach((f, fi) => {
       const storey = fi + 1;
       const req = openingsDistance(storey, f.z1);
       const wins = (design.facades ?? []).filter((x) => x.floor === f.index && x.openings && P.dist(x.a, x.b) > 1e-3);
-      let good = 0;
+      const good = bldgs.map(() => 0);
       for (const w of wins) {
         const mid: Pt = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
         if (Math.max(distToBoundary(w.a, f.shape), distToBoundary(w.b, f.shape), distToBoundary(mid, f.shape)) > 0.05) {
           offPlate++;
           continue;
         }
+        const owner = bldgs.findIndex((b) => fi < b.storeys && distToBoundary(mid, b.plates[fi]) <= 0.05);
         const n = outwardNormal(w.a, w.b, f.shape);
         const near = neigh.filter((e) => P.distSegmentSegment(w.a, w.b, e.a, e.b) < req);
         let bad = false;
@@ -481,12 +648,39 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
             }
           }
         }
+        // another building on the plot (the tool's reading): as if a boundary ran between them, the window keeps
+        // req from it and the other building its own clearance (a blank wall) or req (a window): so ≥ req + clr
+        // from the other building's walls and ≥ 2 × req from its windows
+        let badOther = false;
+        if (multi)
+          bldgs.forEach((b, c) => {
+            if (c === owner || fi >= b.storeys || b.z[fi][1] <= f.z0 || b.z[fi][0] >= f.z1) return;
+            const segs: { p0: Pt; p1: Pt; need: number }[] = [
+              ...P.edgesOf(b.plates[fi]).map(([p0, p1]) => ({ p0, p1, need: req + b.clr })),
+              ...(byOwner.get(`${fi}|${c}`) ?? []).map((x) => ({ p0: x.a, p1: x.b, need: 2 * req })),
+            ].filter((g) => P.distSegmentSegment(w.a, w.b, g.p0, g.p1) < g.need);
+            for (const p of segs.length ? samples(w.a, w.b) : [])
+              for (const g of segs) {
+                const { pt } = P.closestOnSegment(p, g.p0, g.p1);
+                const dx = pt[0] - p[0];
+                const dy = pt[1] - p[1];
+                const d = Math.hypot(dx, dy);
+                if (d >= g.need - TOL) continue;
+                if (d < 1e-6 || (n[0] * dx + n[1] * dy) / d > FACING) {
+                  badOther = true;
+                  closestOther = Math.min(closestOther, d);
+                }
+              }
+          });
         if (bad) fails++;
-        else good++;
+        else if (badOther) facingOther++;
+        else if (owner >= 0) good[owner]++;
       }
-      if (good === 0) noWindowFloors.push(storey);
+      bldgs.forEach((b, i) => {
+        if (fi < b.storeys && good[i] === 0) noWindow.push(multi ? `B${i + 1} storey ${storey}` : `storey ${storey}`);
+      });
     });
-    const ok = fails === 0 && offPlate === 0 && noWindowFloors.length === 0;
+    const ok = fails === 0 && facingOther === 0 && offPlate === 0 && noWindow.length === 0;
     row({
       id: 'openings',
       label: 'Windows 2 / 3 m from the boundaries they face',
@@ -495,29 +689,41 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
         ? 'all window façades clear'
         : [
             fails ? `${fails} window façade${fails > 1 ? 's' : ''} ${m(closest)} from a boundary` : '',
+            facingOther ? `${facingOther} window façade${facingOther > 1 ? 's' : ''} ${m(closestOther)} from another building` : '',
             offPlate ? `${offPlate} façade${offPlate > 1 ? 's' : ''} not on a floor plate` : '',
-            noWindowFloors.length ? `no windows on storey ${noWindowFloors.join(', ')}` : '',
+            noWindow.length ? `no windows on ${noWindow.join(', ')}` : '',
           ]
             .filter(Boolean)
             .join('; '),
-      limit: '2 m (storeys 1–2, ≤ 9 m) / 3 m (storey 3+ or > 9 m); ≥ 1 window façade per storey',
+      limit: `2 m (storeys 1–2, ≤ 9 m) / 3 m (storey 3+ or > 9 m)${multi ? "; from another building's wall that + its clearance, from its windows twice that" : ''}; ≥ 1 window façade per storey`,
       clause: CLAUSE.openings,
-      explain: 'Blank walls may stand at the clearance line; a façade with openings keeps the distance from the neighbour boundary it faces.',
+      explain: multi
+        ? "Blank walls may stand at the clearance line; a façade with openings keeps the distance from the neighbour boundary it faces. Between buildings on the plot, the tool's reading: as if a boundary ran between them, a window keeps the distance plus the other building's clearance from its walls, and twice the distance from its windows."
+        : 'Blank walls may stand at the clearance line; a façade with openings keeps the distance from the neighbour boundary it faces.',
     });
   }
 
-  // ---- BMA 55 clearance
+  // ---- BMA 55 clearance, each building by its own height
   {
     let worst = Infinity;
-    for (const e of E) worst = Math.min(worst, minToEdge(e.i));
+    let wb = bldgs[0];
+    for (const b of bldgs)
+      for (const d of b.dist)
+        if (d - b.clr < worst) {
+          worst = d - b.clr;
+          wb = b;
+        }
+    const clrs = [...new Set(bldgs.map((b) => b.clr))];
     row({
       id: 'clearance',
-      label: `Clearance ${clr} m from every boundary`,
-      status: worst >= clr - TOL ? 'pass' : 'fail',
-      measured: m(worst),
-      limit: `≥ ${clr} m`,
+      label: `Clearance ${clrs.length === 1 ? clrs[0] : clrs.join(' / ')} m from every boundary`,
+      status: worst >= -TOL ? 'pass' : 'fail',
+      measured: m(Math.min(...wb.dist)),
+      limit: `≥ ${wb.clr} m`,
       clause: CLAUSE.clearance,
-      explain: `Building ${height > 15 ? '> 15 m: 2 m' : '≤ 15 m: 1 m'} all round (kept for houses too, D29).`,
+      explain: multi
+        ? `Each building by its own height: ≤ 15 m: 1 m, > 15 m: 2 m (${list((b) => `${m(b.height)}`)}).`
+        : `Building ${height > 15 ? '> 15 m: 2 m' : '≤ 15 m: 1 m'} all round (kept for houses too, D29).`,
     });
   }
 
@@ -551,56 +757,67 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     }
   }
 
-  // ---- BMA 53 / 52(6) frontage, on the ground floor
+  // ---- BMA 53 / 52(6) frontage, on each building's ground floor
   {
-    const ground = floors[0].shape;
     const roads = E.filter((e) => e.kind === 'road');
-    let perim = 0;
-    let facing = 0;
-    for (const r of ground) {
-      if (P.ringArea(r) <= 0) continue;
-      for (let k = 0; k < r.length; k++) {
-        const a = r[k];
-        const b = r[(k + 1) % r.length];
-        const len = P.dist(a, b);
-        perim += len;
-        if (!roads.length || len < 1e-6) continue;
-        const n = outwardNormal(a, b, ground);
-        const ps = samples(a, b);
-        let hit = 0;
-        for (const p of ps) {
-          for (const e of roads) {
-            const { pt } = P.closestOnSegment(p, e.a, e.b);
-            const dx = pt[0] - p[0];
-            const dy = pt[1] - p[1];
-            const d = Math.hypot(dx, dy);
-            if (d > FRONTAGE_REACH || d < 1e-6) continue;
-            if ((n[0] * dx + n[1] * dy) / d > FACING) {
-              hit++;
-              break;
+    const res = bldgs.map((b) => {
+      const ground = b.plates[0];
+      let perim = 0;
+      let facing = 0;
+      for (const r of ground) {
+        if (P.ringArea(r) <= 0) continue;
+        for (let k = 0; k < r.length; k++) {
+          const a = r[k];
+          const q = r[(k + 1) % r.length];
+          const len = P.dist(a, q);
+          perim += len;
+          if (!roads.length || len < 1e-6) continue;
+          const n = outwardNormal(a, q, ground);
+          const ps = samples(a, q);
+          let hit = 0;
+          for (const p of ps) {
+            for (const e of roads) {
+              const { pt } = P.closestOnSegment(p, e.a, e.b);
+              const dx = pt[0] - p[0];
+              const dy = pt[1] - p[1];
+              const d = Math.hypot(dx, dy);
+              if (d > FRONTAGE_REACH || d < 1e-6) continue;
+              if ((n[0] * dx + n[1] * dy) / d > FACING) {
+                hit++;
+                break;
+              }
             }
           }
+          facing += (len * hit) / ps.length;
         }
-        facing += (len * hit) / ps.length;
       }
-    }
-    const front = roads.length > 0 && facing > perim / 8;
-    const exempt = isResidential(type) && storeys <= 3;
-    const subject = !exempt && (isCommercial(type) || storeys > 2 || height > 8);
+      const front = roads.length > 0 && facing > perim / 8;
+      const exempt = isResidential(type) && b.storeys <= 3;
+      const subject = !exempt && (isCommercial(type) || b.storeys > 2 || b.height > 8);
+      return { perim, facing, front, exempt, subject, ok: front || !subject };
+    });
+    const bad = res.findIndex((r) => !r.ok);
+    const r0 = bad >= 0 ? res[bad] : res[0];
     row({
       id: 'frontage',
       label: 'Road frontage (or front open space)',
-      status: front || !subject ? 'pass' : 'fail',
-      measured: roads.length ? `road side ${m(facing)} of ${m(perim)} perimeter` : 'no road edge',
-      limit: `road side > 1/8 of perimeter (${m(perim / 8)}), within ${FRONTAGE_REACH} m`,
+      status: bad < 0 ? 'pass' : 'fail',
+      measured: !roads.length
+        ? 'no road edge'
+        : multi
+          ? list((_, i) => `${m(res[i].facing)} of ${m(res[i].perim)}`)
+          : `road side ${m(r0.facing)} of ${m(r0.perim)} perimeter`,
+      limit: multi ? `each: road side > 1/8 of its perimeter, within ${FRONTAGE_REACH} m` : `road side > 1/8 of perimeter (${m(r0.perim / 8)}), within ${FRONTAGE_REACH} m`,
       clause: CLAUSE.frontOpenSpace,
-      explain: front
-        ? 'The building fronts a public road (BMA 53), so the 52(6) front open space does not apply.'
-        : exempt
-          ? 'No qualifying road side, but BMA 52(6) exempts residential buildings ≤ 3 storeys.'
-          : !subject
-            ? 'No qualifying road side, but BMA 52(6) applies only to commercial buildings and buildings > 2 storeys or > 8 m.'
-            : 'BMA 52(6) applies: a ≥ 6 m front open space and a ≥ 6 m internal road to a public way, which this design cannot show.',
+      explain:
+        (multi ? (bad >= 0 ? `${bName(bad)[0].toUpperCase()}${bName(bad).slice(1)}: ` : 'Every building: ') : '') +
+        (r0.front
+          ? 'The building fronts a public road (BMA 53), so the 52(6) front open space does not apply.'
+          : r0.exempt
+            ? 'No qualifying road side, but BMA 52(6) exempts residential buildings ≤ 3 storeys.'
+            : !r0.subject
+              ? 'No qualifying road side, but BMA 52(6) applies only to commercial buildings and buildings > 2 storeys or > 8 m.'
+              : 'BMA 52(6) applies: a ≥ 6 m front open space and a ≥ 6 m internal road to a public way, which this design cannot show.'),
     });
   }
 
@@ -621,23 +838,29 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     row({ id: 'rear', label: 'Rear walkway', status: 'na', measured: '—', limit: '—', clause: CLAUSE.rear, explain: 'Only for commercial buildings (shop, office).' });
 
   // ---- large building (def. 101)
-  const large = isLarge(gfa, roofDeck);
+  const large = bldgs.some((b) => isLarge(b.gfa, b.zTop));
   row({
     id: 'large',
-    label: 'Large building',
+    label: multi ? 'Large buildings' : 'Large building',
     status: large ? 'warn' : 'pass',
-    measured: `${m2(gfa)}, roof deck ${m(roofDeck)}`,
+    measured: multi ? list((b) => `${m2(b.gfa)}, ${m(b.zTop)}`) : `${m2(gfa)}, roof deck ${m(roofDeck)}`,
     limit: '> 2,000 m², or ≥ 15 m and > 1,000 m²',
     clause: CLAUSE.large,
-    explain: large ? 'A large building: extra fire, access and structure rules apply that this tool does not model.' : 'Not a large building.',
+    explain: large
+      ? 'A large building: extra fire, access and structure rules apply that this tool does not model.'
+      : multi
+        ? 'No building is a large building (each counted on its own).'
+        : 'Not a large building.',
   });
 
   // ---- flats and parking, re-fitted on the measured plates (v2, G3)
   const a = ctx.assumptions;
-  const fit = type === 'residential' ? fitFlats(areas, a.efficiency, a.flatMix) : null;
+  // flats are fitted building by building (a flat can't span two buildings)
+  const fits = type === 'residential' ? bldgs.map((b) => fitFlats(b.areas, a.efficiency, a.flatMix)) : null;
+  const fit = fits ? sumFits(fits) : null;
   const usable = fit ? fit.sellable : gfa * a.efficiency;
-  if (fit) {
-    const overfull = fit.floors.findIndex((f) => f.sellable > f.net + 0.01);
+  if (fit && fits) {
+    const overfull = fits.flatMap((x) => x.floors).findIndex((f) => f.sellable > f.net + 0.01);
     const same = design.metrics.units == null || design.metrics.units === fit.flats;
     row({
       id: 'flats',
@@ -648,16 +871,22 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
       clause: '—',
       explain:
         overfull >= 0
-          ? `Floor ${overfull + 1} holds more flat area than its net area.`
+          ? `A floor holds more flat area than its net area.`
           : !same
             ? `The card says ${design.metrics.units ?? 0} flats; refitting the measured floors gives ${fit.flats}.`
             : fit.flats > 0
-              ? `${fit.counts.studio} studio, ${fit.counts.one} 1-bed, ${fit.counts.two} 2-bed, fitted floor by floor into the net area; the rest of each floor is corridor, stairs, lift and lobby.`
+              ? `${fit.counts.studio} studio, ${fit.counts.one} 1-bed, ${fit.counts.two} 2-bed, fitted floor by floor${multi ? ', building by building,' : ''} into the net area; the rest of each floor is corridor, stairs, lift and lobby.`
               : 'No flat of the mix fits the net floor area.',
     });
   }
   {
-    const park = parkingRequired(type, fit, usable, a.flatMix);
+    const park = parkingSum(
+      fits
+        ? fits.map((x) => parkingRequired(type, x, x.sellable, a.flatMix))
+        : multi
+          ? bldgs.map((b) => parkingRequired(type, null, b.gfa * a.efficiency, a.flatMix))
+          : [parkingRequired(type, null, usable, a.flatMix)],
+    );
     const strictNote = park.strict !== undefined ? ` On the stricter reading, where any flat of ${PARKING_FLAT_MIN} m² or more brings every flat under cl. 84(3), it would be ${park.strict}.` : '';
     row({
       id: 'parking',

@@ -213,8 +213,35 @@ describe('checker on a 20 × 30 m plot with an 8 m road (class 2 setback 2 m)', 
   it('inside the plot / free-standing', () => {
     const out = design([box(1, 2, 19, 31)]);
     expect(rowOf(checkDesign(out, ctx('residential')), 'inplot').status).toBe('fail');
+    // two blocks are two buildings (design D): free-standing when each keeps its own clearance
     const two = design([[...box(1, 2, 8, 10), ...box(12, 2, 19, 10)]]);
-    expect(rowOf(checkDesign(two, ctx('residential')), 'freestanding').status).toBe('fail');
+    const rows2 = checkDesign(two, ctx('residential'));
+    expect(rowOf(rows2, 'freestanding').status).toBe('pass');
+    expect(rowOf(rows2, 'separation').status).toBe('pass');
+    // 1.5 m apart: the 1 m clearances would overlap (BMA 55 ¶3)
+    const close = design([[...box(1, 2, 9, 10), ...box(10.5, 2, 19, 10)]]);
+    const rowsC = checkDesign(close, ctx('residential'));
+    expect(rowOf(rowsC, 'freestanding').status).toBe('fail');
+    expect(rowOf(rowsC, 'separation').status).toBe('fail');
+    // one building whose upper storey breaks into two blocks is still not free-standing
+    const split = design([box(1, 2, 19, 10), [...box(1, 2, 8, 10), ...box(12, 2, 19, 10)]]);
+    expect(rowOf(checkDesign(split, ctx('residential')), 'freestanding').status).toBe('fail');
+  });
+
+  it('several buildings: the use cap is read per building and flagged; separation is the sum of clearances', () => {
+    // two 3-storey blocks of 7 × 8 m on a 20 × 30 plot
+    const a = box(1, 3, 8, 11);
+    const b = box(12, 3, 19, 11);
+    const d = design([[...a, ...b], [...a, ...b], [...a, ...b]]);
+    const rows = checkDesign(d, ctx('residential'));
+    expect(rowOf(rows, 'usecap').status).toBe('pass');
+    expect(rowOf(rows, 'usecap').measured).toMatch(/B1 168 m², B2 168 m²/);
+    expect(rowOf(rows, 'capreading').status).toBe('warn');
+    expect(rowOf(rows, 'separation').measured).toMatch(/^4\.00 m/);
+    expect(rowOf(rows, 'separation').limit).toMatch(/≥ 2\.00 m/);
+    // shops share one cap (operating area): no per-building reading
+    expect(rows.some((r) => r.id === 'capreading')).toBe(true);
+    expect(checkDesign(d, ctx('shop')).some((r) => r.id === 'capreading')).toBe(false);
   });
 
   it('large building: > 2,000 m² warns (house, no cap)', () => {

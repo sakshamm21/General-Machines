@@ -12,6 +12,9 @@ interface Snap {
   p95: number;
   runs: number;
   gpu: string;
+  baseMedian: number;
+  baseLast: number;
+  warmup: number;
 }
 
 const pct = (v: number[], q: number) => {
@@ -33,7 +36,8 @@ function gpuName(canvas: HTMLCanvasElement | undefined): string {
 
 /**
  * Frame rate counts the map's own render events, so it reads 0 while nothing moves: orbit or drag a corner
- * to measure. Compute is the round trip from an input change to its result (worker included).
+ * to measure. "Allowed space" is the round trip from an input to the envelope on the map (worker included);
+ * "designs" is the engine's own time for the designs and checklists, which follow once the input pauses.
  */
 export default function PerfOverlay() {
   const [snap, setSnap] = useState<Snap | null>(null);
@@ -61,6 +65,9 @@ export default function PerfOverlay() {
         p95: pct(perfStats.samples, 0.95),
         runs: perfStats.runs,
         gpu,
+        baseMedian: pct(perfStats.baseSamples, 0.5),
+        baseLast: perfStats.baseLast,
+        warmup: perfStats.warmup,
       });
       frames = 0;
     }, 1000);
@@ -78,8 +85,13 @@ export default function PerfOverlay() {
         <b className={snap.fps ? tone(snap.fps, 50, 30) : ''}>{snap.fps}</b> fps <span className="muted">(map frames last second; orbit to measure)</span>
       </div>
       <div>
-        compute <b className={tone(snap.median, 50, 100, true)}>{snap.median.toFixed(0)}</b> ms median, <b className={tone(snap.p95, 80, 150, true)}>{snap.p95.toFixed(0)}</b> ms p95,
-        last {snap.last.toFixed(0)} ms, {snap.runs} runs
+        allowed space <b className={tone(snap.baseMedian, 16, 33, true)}>{snap.baseMedian.toFixed(0)}</b> ms median, last {snap.baseLast.toFixed(0)} ms{' '}
+        <span className="muted">(input to map)</span>
+      </div>
+      <div>
+        designs <b className={tone(snap.median, 50, 100, true)}>{snap.median.toFixed(0)}</b> ms median, <b className={tone(snap.p95, 80, 150, true)}>{snap.p95.toFixed(0)}</b> ms p95,
+        last {snap.last.toFixed(0)} ms, {Math.max(0, snap.runs - 1)} runs{' '}
+        <span className="muted">(engine time; first run {snap.warmup.toFixed(0)} ms left out)</span>
       </div>
       <div className="muted perf-gpu" title={snap.gpu}>
         GPU: {snap.gpu}
