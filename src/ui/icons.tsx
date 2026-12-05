@@ -89,6 +89,12 @@ export const Book = ({ size, ...p }: P) => (
   </svg>
 );
 
+export const LinkIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M6.6 9.4l2.8-2.8 M7.2 4.6l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7l-1.2 1.2 M8.8 11.4l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7l1.2-1.2" {...stroke} strokeWidth={1.4} />
+  </svg>
+);
+
 export const Logo = ({ size = 22, ...p }: P) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden focusable={false} {...p}>
     <rect width="32" height="32" rx="7" fill="#1f2a44" />

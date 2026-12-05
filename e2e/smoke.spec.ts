@@ -172,3 +172,44 @@ test('sidebar flow: building type, designs, sides editor and folds', async ({ pa
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('v2: floor schedule adds up, the link carries the inputs, typing a width is one undo step', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await ready(page);
+
+  // the schedule's total equals the card's floor area
+  await expect(page.getByTestId('floor-schedule')).toBeVisible();
+  const total = (await page.getByTestId('sched-gfa').textContent())?.replace(/[^\d]/g, '');
+  const card = (await page.getByTestId('design-detail').locator('.metric dd').first().textContent())?.replace(/[^\d]/g, '');
+  expect(total).toBeTruthy();
+  expect(total).toBe(card);
+
+  // a fresh preset leaves the link clean; a change writes the inputs into it
+  expect(await page.evaluate(() => location.hash)).toBe('');
+  await page.getByTestId('type-office').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#s=/);
+  const link = await page.evaluate(() => location.href);
+
+  // a second tab opened on that link shows the same type
+  const other = await context.newPage();
+  await other.goto(link);
+  await ready(other);
+  expect(await other.evaluate(() => (window as unknown as { __store: { getState(): { state: { type: string } } } }).__store.getState().state.type)).toBe('office');
+  await expect(other.getByTestId('type-office')).toHaveAttribute('aria-checked', 'true');
+  await other.close();
+
+  // typing a road width is one undo step, not one per keystroke
+  await page.getByTestId('edit-sides').click();
+  const width = page.getByTestId('edge-width-2');
+  await expect(width).toBeVisible();
+  const before = await page.evaluate(() => (window as unknown as W).__store!.getState().past.length);
+  await width.fill('');
+  await width.pressSequentially('16.5', { delay: 40 });
+  await width.press('Enter');
+  const after = await page.evaluate(() => (window as unknown as W).__store!.getState().past.length);
+  expect(after - before).toBe(1);
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});

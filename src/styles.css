@@ -235,6 +235,11 @@ kbd {
   flex: none;
   margin-left: 6px;
 }
+.hdr-share {
+  flex: none;
+  margin-left: 6px;
+  min-width: 84px;
+}
 
 /* ------------------------------------------------------------------ buttons and controls */
 
@@ -1545,11 +1550,14 @@ kbd {
     padding: 0 8px 0 12px;
     gap: 8px;
   }
-  .hdr-about span {
+  .hdr-about span,
+  .hdr-share span {
     display: none;
   }
-  .hdr-about {
+  .hdr-about,
+  .hdr-share {
     padding: 0 8px;
+    min-width: 0;
   }
   .map-banner {
     border-radius: var(--radius);
@@ -1648,4 +1656,34 @@ kbd {
   color: var(--muted);
   white-space: normal;
   text-align: right;
+}
+
+/* ?perf overlay (v2) */
+.perf {
+  position: absolute;
+  left: 10px;
+  bottom: 44px;
+  z-index: 5;
+  max-width: 360px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.perf .is-good {
+  color: #1f7a3d;
+}
+.perf .is-ok {
+  color: #9a6a00;
+}
+.perf .is-bad {
+  color: #b42318;
+}
+.perf-gpu {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

@@ -89,7 +89,7 @@ Also noted, no change needed: the plan's commercial and office caps are "operati
 5. ⚠️ Soi Damnoen Klang Nuea width 5 m is a building-gap estimate (5.4–7.0 m); check on imagery during M1 if time.
 6. ⚠️ Pick and pin the synchronous Clipper port at scaffold time; record it in CLAUDE.md.
 6b. ✅ P1–P4 accepted by the candidate (D26–D29).
-7. Not modelled (state in write-up): parking layout, fire code, EIA, FAR bonuses, the 2027 draft plan, plan clause 40's 2 m strip on listed roads.
+7. Not modelled (state in write-up): parking layout (the space count is checked since v2), fire code, EIA, FAR bonuses, the 2027 draft plan, plan clause 40's 2 m strip on listed roads.
 
 ## Submission checklist (from the brief §5–6), for later
 One public doc with 7 parts in order:
@@ -164,7 +164,20 @@ Sak asked for a simpler view with only the essentials and a more streamlined flo
 | U1 | One sidebar with three numbered steps (pick a plot, choose a building, see what fits) next to the map; the right panel, its Summary/Rules/Designs tabs, the phone tab bar and the footer are gone | One reading order from input to answer, and the map gets the width the right panel used |
 | U2 | Presets and building types are chips; the plot line shows area, Thai units and the roads the plot faces, with "Edit sides" opening the per-side editor inline | The road a plot faces is a core input, so its summary stays visible while the detailed editor stays out of the way |
 | U3 | The result is the floor-area headline plus what limits it ("Compare every limit" opens the rest), then a compact design list with a verdict each, then the selected design's numbers and checklist | Designs can be compared at a glance; the long checklist no longer pushes the other designs off screen |
-| U4 | Rules that apply and Settings (zone ศ.1/ศ.2, envelope view, floor heights, roof, unit size, target area) are folds at the bottom | Reference and fine-tuning, not needed for a first answer |
+| U4 | Rules that apply and Settings (zone ศ.1/ศ.2, envelope view, floor heights, roof, net-to-gross and flat mix (unit size before v2), target area) are folds at the bottom | Reference and fine-tuning, not needed for a first answer |
 | U5 | Header keeps only the name, undo/redo and About; Clear was dropped (undo or a preset does the same) | Fewer controls competing with the map |
 | U6 | Map: legend starts collapsed, side numbers only show while the sides editor is open or a side is hovered, overlapping edge labels hide the lower-priority one, compact attribution on narrow maps | Fixes the two known map issues from the build (legend over phones, overlapping labels) |
 
+
+## Version two (2026-12-05, from the gap review against the brief)
+The brief was compared with version one; gaps and plan: https://claude.ai/artifact/F1ByckrZxMMmND47FaXMoc. Sak chose to add a separate-buildings design (release 2). Release 1:
+
+| # | Decision | Why |
+|---|---|---|
+| W1 | Main roads the gap method can't measure get a lane-count estimate: 3 m per lane + 5 m for kerbs and footways, from OSM `lanes`, else the class median; slip roads (`_link`) and sois keep 4 m ⚠️ | 127 of 147 roads sat at the 4 m placeholder. Calibrated on Tanao (2 lanes, 11 m), Dinso (3, 14 m), Chakrabongse (4, 17 m). A gap estimate on sois overstated them (Trok Khian Niwat 13 m), so they stay at 4 m and remain editable |
+| W2 | Flats are counted on net area: plate × net-to-gross (75 %), filled with studio 28 / 1-bed 35 / 2-bed 55 m² at 30 / 50 / 20 % (largest remainder per floor against the running target). All editable | "GFA ÷ unit size" overstated flats by about a third and gave one size |
+| W3 | Parking per BMA 83–85: one space per flat ≥ 60 m², per flat; shop/office ≥ 300 m² usable, 1 per 60 m², rounded up. The stricter reading (every flat once any is ≥ 60 m²) is reported next to it | The default 2-bed (55 m²) stays under the trigger, so the default condo needs no spaces; the user sees what a larger mix costs |
+| W4 | Each design shows a floor-by-floor schedule (plate, net, flats per type) that adds up to the headline GFA | The brief asks for numbers a developer can check |
+| W5 | Share link: the full input state in the URL hash (`#s=`, versioned base64url JSON), restored on load; the Share button copies it | Reviewers can open exactly the case being discussed |
+| W6 | Undo: edits to the same field within 1.2 s are one undo step | Typing a road width used to add one step per keystroke |
+| W7 | `?perf` overlay: map frame rate, compute median/p95, GPU name | The sandbox renders with SwiftShader, so the frame rate has to be measured on a real laptop |

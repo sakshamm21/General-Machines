@@ -63,7 +63,7 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
               Height measured from road level to the highest point (def. 5(7)); large building (def. 101); 2 : 1 plane from the opposite side of the road (cl. 49); road
               setbacks by road width, class 1 and class 2 (cl. 50); corner splay (cl. 51); open space 30 % residential / 10 % other (cl. 52), front open space (52(6)), rear
               walkway for commercial buildings (52(7)); road frontage (cl. 53); windows 2 m / 3 m from a private boundary (cl. 54); clearance 1 m / 2 m all round (cl. 55);
-              parking (cl. 83–84).
+              parking (cl. 83–86).
             </dd>
           </dl>
 
@@ -99,6 +99,14 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
             <li>
               <b>GFA</b> is the sum of every enclosed floor plate, circulation included; open roof terraces and parapets are excluded.
             </li>
+            <li>
+              <b>Flats</b> are counted on net area: each floor's plate × the net-to-gross share (75 % by default; the rest is corridor, stairs, lift and lobby), filled
+              with a mix of studio, 1-bed and 2-bed flats (28 / 35 / 55 m² at 30 / 50 / 20 % by default). All of it is editable in Settings.
+            </li>
+            <li>
+              <b>Parking</b> (cl. 83–85): one space per flat of 60 m² or more, read per flat (the stricter reading, every flat once any is that large, is shown too);
+              shops and offices with 300 m² or more of usable area, one per 60 m². The count is checked; the layout is not.
+            </li>
             <li>The default site assumes five existing buildings at the Khaosan × Tanao corner are assembled into one 588 m² plot.</li>
             <li>
               Shops and offices are commercial buildings (อาคารพาณิชย์): always class 2 setbacks, and a 2 m uncovered rear walkway along every neighbour edge
@@ -112,7 +120,7 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
 
           <h3>Not modelled</h3>
           <p>
-            Parking layout (the space count is shown), fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the draft 2027 plan, and the
+            Parking layout (only the number of spaces is checked), fire code, EIA, the plan's FAR bonuses, building-control details below envelope level, the draft 2027 plan, and the
             plan's 2 m strip on listed roads (cl. 40; the list is in an annex we do not have). Rows the tool cannot check are shown as <i>info</i>, never as a pass.
           </p>
 
