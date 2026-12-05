@@ -1,5 +1,6 @@
 import { useStore } from '../state/store';
-import type { Assumptions, RegimeId, ZoneId } from '../types';
+import type { Assumptions, FlatType, RegimeId, ZoneId } from '../types';
+import { PARKING_FLAT_MIN } from '../engine/flats';
 import { CLAUSE, isCommercial, isResidential, REGIMES, ROOF_ALLOWANCE, ZONES } from '../rules/zone';
 import { REGIME_LABEL } from './Designs';
 import NumberField from './NumberField';
@@ -18,6 +19,51 @@ const ZONE_TIP = (
     The official map could not be checked, so ศ.1 is assumed. Outer Rattanakosin sub-area 1 (ordinance 2530) applies either way.
   </>
 );
+
+/** Residential flat mix: three flat types, each with its own (net) size and its share of the flats. */
+function FlatMixField() {
+  const mix = useStore((s) => s.state.assumptions.flatMix);
+  const put = useStore((s) => s.setAssumptions) as (p: Partial<Assumptions>) => void;
+  const set = (i: number, patch: Partial<FlatType>) => put({ flatMix: mix.map((m, j) => (j === i ? { ...m, ...patch } : m)) });
+  const total = mix.reduce((s, m) => s + m.share, 0);
+  return (
+    <div className="flatmix span-2" data-testid="flat-mix">
+      <span className="numfield-label">
+        Flat mix
+        <Tooltip
+          tip={
+            <>
+              Each flat's own area and its share of the flats. Flats of {PARKING_FLAT_MIN} m² or more need a parking space each ({CLAUSE.parking}); smaller
+              ones need none. Shares are scaled to add up to 100 %.
+            </>
+          }
+          className="help"
+          label="About the flat mix"
+        >
+          <Info size={12} />
+        </Tooltip>
+      </span>
+      {mix.map((m, i) => (
+        <div className="flatmix-row" key={m.id}>
+          <span className="flatmix-name">{m.label}</span>
+          <NumberField value={m.size} min={15} max={300} step={1} decimals={0} unit="m²" testId={`as-flat-size-${m.id}`} title={`${m.label} size`} onCommit={(v) => v != null && set(i, { size: v })} />
+          <NumberField
+            value={Math.round(m.share * 100)}
+            min={0}
+            max={100}
+            step={5}
+            decimals={0}
+            unit="%"
+            testId={`as-flat-share-${m.id}`}
+            title={`${m.label} share of the flats`}
+            onCommit={(v) => v != null && set(i, { share: v / 100 })}
+          />
+        </div>
+      ))}
+      {Math.abs(total - 1) > 0.005 && <p className="muted small">Shares add up to {Math.round(total * 100)} %; scaled to 100 %.</p>}
+    </div>
+  );
+}
 
 /** Fine-tuning: zone class, which envelope the map shows, floor heights, roof and target area. */
 export default function Settings() {
@@ -142,20 +188,21 @@ function AssumptionsForm() {
           ))}
         </div>
       </div>
-      {type === 'residential' && (
-        <NumberField
-          label="Average unit size"
-          value={a.unitSize}
-          min={20}
-          max={500}
-          step={5}
-          decimals={0}
-          unit="m²"
-          testId="as-unit"
-          title="Used for the unit count and parking (units of 60 m² or more need one space each)"
-          onCommit={(v) => v != null && put({ unitSize: v })}
-        />
+      {(type === 'residential' || type === 'shop' || type === 'office') && (
+      <NumberField
+        label="Net-to-gross"
+        value={Math.round(a.efficiency * 100)}
+        min={40}
+        max={95}
+        step={1}
+        decimals={0}
+        unit="%"
+        testId="as-efficiency"
+        title="Share of each floor that is sellable or usable; the rest is corridor, stairs, lift and lobby"
+        onCommit={(v) => v != null && put({ efficiency: v / 100 })}
+      />
       )}
+      {type === 'residential' && <FlatMixField />}
       <NumberField
         label="Target floor area"
         value={a.targetGfa}

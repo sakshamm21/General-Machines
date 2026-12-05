@@ -37,21 +37,46 @@ export interface EdgeTag {
   auto: boolean;
 }
 
+export type FlatTypeId = 'studio' | 'one' | 'two';
+
+/** One flat type of the residential mix (v2, G3). */
+export interface FlatType {
+  id: FlatTypeId;
+  label: string; // "Studio"
+  size: number; // the flat's own (net) area, m²
+  share: number; // share of the flats, 0–1 (normalised over the mix)
+}
+
 export interface Assumptions {
   groundFloor: number; // floor-to-floor, ground storey (default 3.5 m)
   upperResidential: number; // residential / house upper storeys (3.0 m)
   upperCommercial: number; // shop / office upper storeys (3.6 m)
   roof: 'flat' | 'pitched'; // flat = 1.0 m parapet, pitched = 2.5 m to ridge
-  unitSize: number; // average residential unit size, m² (35)
+  /** net-to-gross: share of each floor plate that is sellable or usable (the rest is corridor, stairs, lift, lobby) */
+  efficiency: number; // 0.75
+  /** residential flat mix (condo / apartment) */
+  flatMix: FlatType[];
   targetGfa: number | null; // null = use the legal capacity
 }
+
+/**
+ * Defaults (assumptions, editable in Settings): 75 % net-to-gross for a small building with one stair-and-lift
+ * core and one corridor; flats of 28 / 35 / 55 m² at 30 / 50 / 20 %. The 2-bed is kept under 60 m², the size
+ * from which BMA 2544 cl. 83(3) asks for a parking space per flat.
+ */
+export const DEFAULT_FLAT_MIX: FlatType[] = [
+  { id: 'studio', label: 'Studio', size: 28, share: 0.3 },
+  { id: 'one', label: '1-bed', size: 35, share: 0.5 },
+  { id: 'two', label: '2-bed', size: 55, share: 0.2 },
+];
 
 export const DEFAULT_ASSUMPTIONS: Assumptions = {
   groundFloor: 3.5,
   upperResidential: 3.0,
   upperCommercial: 3.6,
   roof: 'flat',
-  unitSize: 35,
+  efficiency: 0.75,
+  flatMix: DEFAULT_FLAT_MIX,
   targetGfa: null,
 };
 
@@ -186,6 +211,10 @@ export interface Floor {
   shape: Shape;
   area: number;
   use: string;
+  /** sellable / usable area: area × efficiency */
+  net?: number;
+  /** residential: flats fitted on this floor, by type */
+  flats?: Record<FlatTypeId, number>;
 }
 
 export interface Facade {
@@ -221,8 +250,14 @@ export interface Design {
     far: number;
     openSpace: number;
     planted: number;
+    /** sellable (residential) or usable (other) area: Σ floor net, or Σ flats × size for residential */
+    sellable?: number;
+    /** residential: flats in total and by type */
     units?: number;
+    flatCounts?: Record<FlatTypeId, number>;
+    /** parking spaces required (BMA 83–85), and on the stricter reading where it differs */
     parking?: number;
+    parkingStrict?: number;
   };
   notes: string[];
 }

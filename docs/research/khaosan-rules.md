@@ -103,7 +103,12 @@ Envelope rules (chapter 5):
 | 55 | Clear space all round: ≥ **1 m** if height ≤ 15 m (except houses ≤ 300 m²); ≥ **2 m** if > 15 m. This space can't be shared with another building's |
 | 56 | Houses ≤ 300 m²: a wall with no openings may stand < 1 m from the boundary (< 0.5 m needs the neighbour's written consent). The tool keeps 1 m for houses (conservative) |
 
-Parking (clauses 83–84): condo/apartment **with units ≥ 60 m²** → 1 space per unit. Units < 60 m² → no parking requirement. Restaurants ≥ 150 m² of seating, offices ≥ 300 m², shophouses and hotels also trigger parking.
+Parking (clauses 83–85, re-read in the Thai text 2026-12-05 for v2):
+- 83(3): อาคารอยู่อาศัยรวมหรืออาคารชุด ที่มีพื้นที่ห้องชุดแต่ละห้องชุดตั้งแต่ 60 ตารางเมตรขึ้นไป; 84(3): 1 space per ห้องชุด. The tool reads it **per flat**: each flat of 60 m² or more needs a space, flats under 60 m² none. The stricter reading (any flat ≥ 60 m² puts every flat under 84(3)) is shown in the checklist row. The 60 m² is the flat's own area, so the tool compares it with the flat size in the mix, not with gross floor area (v1 compared a gross figure).
+- 83(6), 84(6): offices with ≥ 300 m² of work rooms → 1 space per 60 m². 83(18), 84(18): commercial buildings (อาคารพาณิชย์) with ≥ 300 m² of usable area → 1 space per 60 m². 83 last ¶: the area excludes toilets, lifts, strong rooms and unused stores, so the tool uses net area (GFA × net-to-gross). 85: fractions round up.
+- 86: a space is ≥ 2.40 × 5.00 m (perpendicular) or 2.40 × 6.00 m (parallel). Layout is not modelled; a required count shows as a warning.
+- Consequences: a 1,000 m² shop at 75 % net needs 13 spaces; the 300 m² office cap stays under the trigger (225 m² net); the default flat mix keeps the 2-bed at 55 m², under the trigger.
+- Restaurants ≥ 150 m² of seating, hotels and shophouses also trigger parking (not tool types).
 
 ## 5. What this means for the tool (early insight)
 

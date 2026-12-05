@@ -82,7 +82,9 @@ describe('checker on a 20 × 30 m plot with an 8 m road (class 2 setback 2 m)', 
     expect(passes(rows)).toBe(true);
     expect(rowOf(rows, 'setback').status).toBe('pass');
     expect(rowOf(rows, 'gfa').status).toBe('pass');
-    expect(rowOf(rows, 'parking').status).toBe('info');
+    // v2: the default mix keeps every flat under 60 m², so no parking is needed; the flats fit the net area
+    expect(rowOf(rows, 'parking').status).toBe('pass');
+    expect(rowOf(rows, 'flats').status).toBe('pass');
     expect(rowOf(rows, 'splay').status).toBe('na');
   });
 
