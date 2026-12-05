@@ -33,7 +33,12 @@ describe('corner preset (Khaosan × Tanao, 588 m²)', () => {
     const r = run(state(CORNER_RING, CORNER_EDGES, 'residential'));
     noFails(r);
     expect(passing(r).length).toBeGreaterThanOrEqual(2);
-    for (const { d } of r.designs) if (d.status === 'ok') expect(d.metrics.gfa).toBeLessThanOrEqual(1000);
+    // one building each, except D (several buildings, each under the cap)
+    for (const { d } of r.designs)
+      if (d.status === 'ok') {
+        if (d.id === 'D') for (const b of d.buildings!) expect(b.gfa).toBeLessThanOrEqual(1000);
+        else expect(d.metrics.gfa).toBeLessThanOrEqual(1000);
+      }
     const low = r.designs.find(({ d }) => d.id === 'A_low')!.d;
     expect(low.status).toBe('ok');
     expect(low.regime).toBe('R1');
@@ -80,7 +85,7 @@ describe('corner preset (Khaosan × Tanao, 588 m²)', () => {
       expect(passing(r).length).toBeGreaterThanOrEqual(2);
       for (const { d } of r.designs) {
         if (d.status !== 'ok') continue;
-        if (type === 'office') expect(d.metrics.gfa).toBeLessThanOrEqual(300);
+        if (type === 'office') for (const b of d.buildings ?? [{ gfa: d.metrics.gfa }]) expect(b.gfa).toBeLessThanOrEqual(300);
         if (type === 'shop') {
           expect(d.metrics.gfa).toBeLessThanOrEqual(1000);
           expect(d.regime).not.toBe('R1');
@@ -185,5 +190,66 @@ describe('degenerate inputs', () => {
     const ok = ds.filter((d) => d.status === 'ok');
     expect(ok.length).toBeGreaterThanOrEqual(2);
     for (const d of ok) expect(checkDesign(d, ctx).filter((x) => x.status === 'fail')).toEqual([]);
+  });
+});
+
+describe('D · separate buildings (v2)', () => {
+  it('corner site, residential: 2 buildings, each ≤ 1,000 m², more floor area than one building, passes with the reading flagged', () => {
+    const r = run(state(CORNER_RING, CORNER_EDGES, 'residential'));
+    noFails(r);
+    const D = r.designs.find(({ d }) => d.id === 'D')!;
+    expect(D.d.status).toBe('ok');
+    expect(D.d.buildings!.length).toBe(2);
+    for (const b of D.d.buildings!) expect(b.gfa).toBeLessThanOrEqual(1000);
+    expect(D.d.metrics.gfa).toBeGreaterThan(1300);
+    // the floors hold the union of the buildings' plates
+    const sumB = D.d.buildings!.reduce((s, b) => s + b.gfa, 0);
+    expect(D.d.metrics.gfa).toBeCloseTo(sumB, 6);
+    const row = (id: string) => D.rows.find((x) => x.id === id)!;
+    expect(row('capreading').status).toBe('warn');
+    expect(row('usecap').status).toBe('pass');
+    expect(row('separation').status).toBe('pass');
+    expect(row('freestanding').status).toBe('pass');
+    // FAR and open space count the whole plot
+    expect(row('far').status).toBe('pass');
+    expect(row('bma52').status).toBe('pass');
+    // flats are fitted building by building, and the card agrees with the checker
+    expect(row('flats').status).toBe('pass');
+  });
+
+  it('buildings stand ≥ 2 m apart (1 m clearance each, BMA 55 ¶3), measured independently', () => {
+    const r = run(state(CORNER_RING, CORNER_EDGES, 'residential'));
+    const D = r.designs.find(({ d }) => d.id === 'D')!.d;
+    const [a, b] = D.buildings!;
+    let gap = Infinity;
+    for (const [p, q] of P.edgesOf(a.floors[0].shape)) gap = Math.min(gap, P.minDistShapeToSegment(b.floors[0].shape, p, q));
+    expect(gap).toBeGreaterThanOrEqual(2 - 0.02);
+  });
+
+  it('office: buildings each ≤ 300 m² (ordinance 5(12) per building)', () => {
+    const r = run(state(CORNER_RING, CORNER_EDGES, 'office'));
+    noFails(r);
+    const D = r.designs.find(({ d }) => d.id === 'D')?.d;
+    expect(D?.status).toBe('ok');
+    for (const b of D!.buildings!) expect(b.gfa).toBeLessThanOrEqual(300);
+    expect(D!.metrics.gfa).toBeGreaterThan(300);
+  });
+
+  it('not offered for a shop (the cap counts operating area), a house or a small target', () => {
+    for (const type of ['shop', 'house'] as BuildingType[]) {
+      const r = run(state(CORNER_RING, CORNER_EDGES, type));
+      expect(r.designs.some(({ d }) => d.id === 'D')).toBe(false);
+    }
+    const s = state(CORNER_RING, CORNER_EDGES, 'residential');
+    const r = run({ ...s, assumptions: { ...s.assumptions, targetGfa: 800 } });
+    expect(r.designs.some(({ d }) => d.id === 'D')).toBe(false);
+  });
+
+  it('a user target above the cap is shared between the buildings', () => {
+    const s = state(CORNER_RING, CORNER_EDGES, 'residential');
+    const r = run({ ...s, assumptions: { ...s.assumptions, targetGfa: 1200 } });
+    const D = r.designs.find(({ d }) => d.id === 'D')!.d;
+    expect(D.metrics.gfa).toBeLessThanOrEqual(1200 + 1);
+    expect(D.metrics.gfa).toBeGreaterThan(1000);
   });
 });

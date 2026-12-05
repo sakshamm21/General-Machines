@@ -29,6 +29,7 @@ export const CLAUSE = {
   rear: 'BMA 2544 cl. 52(7)',
   openings: 'BMA 2544 cl. 54',
   clearance: 'BMA 2544 cl. 55',
+  separation: 'BMA 2544 cl. 55 ¶3',
   canal: 'Plan 2013 cl. 40',
   large: 'BMA 2544 def. 101',
   parking: 'BMA 2544 cl. 83–85',

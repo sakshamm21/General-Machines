@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import type { Capacity } from '../types';
+import type { Capacity, DesignResult } from '../types';
+import { useStore } from '../state/store';
 import { Chevron } from './icons';
 import { fmtArea, fmtNum, plural } from './format';
 
 /** The headline: the most floor area the rules allow, what limits it, and every limit on demand. */
-export default function CapacitySummary({ capacity, plotArea }: { capacity: Capacity; plotArea: number }) {
+export default function CapacitySummary({ capacity, plotArea, split }: { capacity: Capacity; plotArea: number; split?: DesignResult }) {
   const [open, setOpen] = useState(false);
+  const select = useStore((s) => s.selectDesign);
+  const nB = split?.design.buildings?.length ?? 0;
   const binding = capacity.rows.find((r) => r.id === capacity.bindingId) ?? capacity.rows.find((r) => r.binding);
   const far = plotArea > 0 ? capacity.maxGfa / plotArea : NaN;
   const rows = capacity.rows.slice().sort((a, b) => (a.gfa ?? Infinity) - (b.gfa ?? Infinity));
@@ -27,6 +30,15 @@ export default function CapacitySummary({ capacity, plotArea }: { capacity: Capa
       {binding && (
         <p className="cap-limit" title={binding.note ?? undefined}>
           Limited by <b>{binding.label}</b> <span className="clause">· {binding.clause}</span>
+        </p>
+      )}
+      {split && nB > 1 && (
+        <p className="cap-split" data-testid="cap-split">
+          The cap is worded per building:{' '}
+          <button className="link-btn" onClick={() => select('D')}>
+            {nB} separate buildings
+          </button>{' '}
+          could hold {fmtArea(split.design.metrics.gfa, 0)} (design D{split.pass ? '' : ', fails a check'}). A reading, flagged in its checklist.
         </p>
       )}
       <button className="link-btn small cap-more" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="capacity-more">

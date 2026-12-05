@@ -67,8 +67,8 @@ export const HOUSE_DEFAULT_GFA = 400;
 
 /** Safety margins: the generator stays this far inside every limit the checker tests. */
 const M_AREA = 0.05; // m²
-const M_DIST = 0.05; // m
-const FACING_DOT = 0.15; // the checker uses 0.2
+export const M_DIST = 0.05; // m
+export const FACING_DOT = 0.15; // the checker uses 0.2
 /** Inset of every envelope band before use (m): covers the 0.02 m arc tolerance of the round joins. */
 export const SLAB_INSET = 0.025;
 
@@ -474,7 +474,7 @@ function retop(prep: Prep, opt: Option, plates: Shape[]): boolean {
 
 const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
 
-function rayHit(p: Pt, d: Pt, a: Pt, b: Pt): number {
+export function rayHit(p: Pt, d: Pt, a: Pt, b: Pt): number {
   // p + s d = a + r (b − a), s > 0, r ∈ [0, 1]
   const e: Pt = [b[0] - a[0], b[1] - a[1]];
   const den = d[0] * e[1] - d[1] * e[0];

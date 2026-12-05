@@ -35,6 +35,11 @@ export interface EdgeTag {
   openings: Openings;
   /** true while the tag comes from auto-classification; false once the user overrides it */
   auto: boolean;
+  /**
+   * Design D only: the line between two buildings on the same plot (not a plot boundary). It takes the BMA 55
+   * clearance and the BMA 54 window distance like a neighbour side, but no BMA 52(7) rear walkway.
+   */
+  internal?: boolean;
 }
 
 export type FlatTypeId = 'studio' | 'one' | 'two';
@@ -224,7 +229,20 @@ export interface Facade {
   openings: boolean;
 }
 
-export type DesignId = 'A' | 'A_low' | 'B' | 'C';
+export type DesignId = 'A' | 'A_low' | 'B' | 'C' | 'D';
+
+/**
+ * One building of a multi-building design (D). For display (map, schedule) only: the checker never reads it
+ * and finds the buildings again from the floor plates.
+ */
+export interface BuildingPart {
+  floors: Floor[];
+  height: number;
+  roofDeck: number;
+  gfa: number;
+  regime: RegimeId;
+  units?: number;
+}
 
 export interface Design {
   id: DesignId;
@@ -260,6 +278,8 @@ export interface Design {
     parkingStrict?: number;
   };
   notes: string[];
+  /** design D: the separate buildings (floors above hold the union of their plates per storey) */
+  buildings?: BuildingPart[];
 }
 
 export interface DesignResult {

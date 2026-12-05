@@ -229,7 +229,7 @@ function edgeRules(e: EdgeGeom, z: number, c: RegimeCtx): StripRule[] {
       clause: CLAUSE.canal,
     });
   } else {
-    if (needsRearWalkway(c.type))
+    if (needsRearWalkway(c.type) && !e.tag.internal)
       out.push({
         ruleId: 'bma52_7_rear',
         d: REAR_WALKWAY,
@@ -544,7 +544,7 @@ function guideLines(p: Prepared): Guide[] {
     } else if (e.kind === 'canal') {
       push('canal', inward(e, rule.d), `Planted strip ${f2(rule.d)} m · ${e.name}`);
     } else {
-      if (needsRearWalkway(ctx.type)) push('rear', inward(e, REAR_WALKWAY), `Rear walkway ${REAR_WALKWAY} m`);
+      if (needsRearWalkway(ctx.type) && !e.tag.internal) push('rear', inward(e, REAR_WALKWAY), `Rear walkway ${REAR_WALKWAY} m`);
       if (e.tag.openings === 'auto') {
         const dz = bindingRule(edgeRules(e, ctx.hMax, ctx)).d;
         if (OPEN_LO > rule.d + 1e-9)
