@@ -42,9 +42,9 @@ import {
   maxStoreys,
   openSpaceRatio,
   openingsDistance,
-  parkingSpaces,
   upperFloorHeight,
 } from '../../rules/zone';
+import { fitFlats, parkingRequired } from '../flats';
 import { edgeGeoms, normaliseInput, regimeFor, type EdgeGeom } from '../envelope';
 import { class1GfaLimit } from '../capacity';
 
@@ -802,13 +802,18 @@ export function assemble(
   extraNotes: string[] = [],
 ): Design {
   const { opt, plates, facades } = built;
+  const a = prep.gin.assumptions;
+  const areas = plates.map((shape) => P.area(shape));
+  const fit = prep.type === 'residential' ? fitFlats(areas, a.efficiency, a.flatMix) : null;
   const floors: Floor[] = plates.map((shape, i) => ({
     index: i,
     z0: opt.st.levels[i][0],
     z1: opt.st.levels[i][1],
     shape,
-    area: P.area(shape),
+    area: areas[i],
     use: floorUse(prep.type, i),
+    net: areas[i] * a.efficiency,
+    ...(fit ? { flats: fit.floors[i].counts } : {}),
   }));
   const gfa = floors.reduce((s, f) => s + f.area, 0);
   const footprint = plates[0];
@@ -819,18 +824,20 @@ export function assemble(
   const n = floors.length;
   const roofDeck = floors[n - 1].z1;
   const height = roofDeck + opt.st.roof;
-  const a = prep.gin.assumptions;
-  const units =
-    prep.type === 'residential' ? Math.max(1, Math.floor(gfa / Math.max(1, a.unitSize))) : prep.type === 'house' ? 1 : undefined;
-  const parking = units !== undefined ? parkingSpaces(prep.type, units, a.unitSize) : undefined;
+  const units = fit ? fit.flats : prep.type === 'house' ? 1 : undefined;
+  const usable = fit ? fit.sellable : gfa * a.efficiency;
+  const park = parkingRequired(prep.type, fit, usable, a.flatMix);
   const openA = P.area(openSpace);
   const planted = P.area(plantedZone);
   const notes = [...extraNotes, ...built.notes];
   if (prep.targetNote) notes.push(prep.targetNote);
   if (gfa < prep.target - 1)
     notes.push(`GFA ${fmt0(gfa)} m² is below the ${fmt0(prep.target)} m² target: this scheme's form and the envelope limit it.`);
-  if (prep.type === 'residential') notes.push(`About ${units} units at ${a.unitSize} m² gross each.`);
-  if (parking) notes.push(`Parking: ${parking} spaces needed (BMA 83–84), not laid out.`);
+  if (fit)
+    notes.push(
+      `${units} flats (${fit.counts.studio} studio, ${fit.counts.one} 1-bed, ${fit.counts.two} 2-bed) on ${fmt0(fit.sellable)} m² sellable: ${Math.round(a.efficiency * 100)} % of each floor is net, the rest is corridor, stairs, lift and lobby.`,
+    );
+  if (park.spaces) notes.push(`Parking: ${park.spaces} spaces needed (BMA 83–85, ${park.basis}), not laid out.`);
   if (!prep.frame.road) notes.push(`No road frontage: anchored on ${prep.frame.label}, the side nearest a road.`);
   notes.push(`Planted zone = open space − a ${PATH_WIDTH} m access path; ≥ ${PLANTED_SHARE * 100} % of the open space is required.`);
   return {
@@ -854,8 +861,11 @@ export function assemble(
       far: prep.A > 0 ? gfa / prep.A : 0,
       openSpace: openA,
       planted,
+      sellable: usable,
       units,
-      parking,
+      ...(fit ? { flatCounts: fit.counts } : {}),
+      parking: prep.type === 'house' || prep.type === 'hotel' ? undefined : park.spaces,
+      ...(park.strict !== undefined ? { parkingStrict: park.strict } : {}),
     },
     notes,
   };

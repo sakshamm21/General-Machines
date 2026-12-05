@@ -4,6 +4,7 @@ import { useStore } from './state/store';
 import AboutModal from './ui/AboutModal';
 import Header from './ui/Header';
 import Sidebar from './ui/Sidebar';
+import PerfOverlay, { PERF_ON } from './ui/PerfOverlay';
 
 const isTyping = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -50,6 +51,7 @@ export default function App() {
       <main className="map-col" aria-label="Map">
         <div className="map-wrap">
           <MapView />
+          {PERF_ON && <PerfOverlay />}
           {drawing && (
             <div className="map-banner" role="status">
               <span>

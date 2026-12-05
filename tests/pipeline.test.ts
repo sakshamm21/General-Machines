@@ -86,7 +86,7 @@ describe('roads', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of props) {
       expect(Number(p.width_m)).toBeGreaterThan(0);
-      expect(['osm', 'polygon', 'gap_p25', 'manual', 'default']).toContain(p.width_source);
+      expect(['osm', 'polygon', 'gap_p25', 'manual', 'lanes', 'class', 'default']).toContain(p.width_source);
     }
   });
 
@@ -107,6 +107,23 @@ describe('roads', () => {
     expect(w('phra-sumen-road')?.width).toBe(23);
     expect(w('phra-athit-road')).toMatchObject({ width: 12, widthSource: 'manual' });
     expect(w('soi-damnoen-klang-nuea')).toMatchObject({ width: 5, widthSource: 'manual' });
+  });
+
+  it('main roads the gap method cannot measure get a lane-count estimate, not the 4 m placeholder (v2, G1)', () => {
+    const w = (id: string) => ctx.roads.find((r) => r.id === id);
+    // 3 m a lane + 5 m, calibrated on Tanao (2 lanes, 11 m), Dinso (3, 14 m), Chakrabongse (4, 17 m)
+    expect(w('bowon-niwet-road')).toMatchObject({ width: 14, widthSource: 'lanes' });
+    expect(w('sip-sam-hang-road')).toMatchObject({ width: 14, widthSource: 'lanes' });
+    expect(w('sip-sam-hang-circle')).toMatchObject({ width: 11, widthSource: 'lanes' });
+    expect(w('atsadang-road')).toMatchObject({ width: 17, widthSource: 'lanes' });
+    // Chao Fa (on the sub-area boundary) has no lanes tag: the secondary-road median of 3 lanes
+    expect(w('chao-fa-road')).toMatchObject({ width: 14, widthSource: 'class' });
+    // no named main road is left at the placeholder; sois keep the narrow 4 m default (the safe side for setbacks)
+    const MAIN = ['primary', 'secondary', 'tertiary'];
+    const stuck = roads.features
+      .map((f) => f.properties as { name: string; highway: string; width_source: string })
+      .filter((p) => MAIN.includes(p.highway) && p.width_source === 'default');
+    expect(stuck).toEqual([]);
   });
 
   it('the vacant lot is beyond the auto-classification reach of Khaosan (§14b: 17.7 m from its centreline)', () => {

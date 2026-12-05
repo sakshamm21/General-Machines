@@ -1,8 +1,8 @@
 /**
  * The checklist (architecture §8): re-measures a design's final geometry against the rules.
  *
- * INDEPENDENT on purpose: this file imports only the shared types, the polygon toolkit and the rule table
- * (zone.ts). It never imports the generators (./designs) or the envelope (./envelope), so a generator or
+ * INDEPENDENT on purpose: this file imports only the shared types, the polygon toolkit, the rule table
+ * (zone.ts) and the flat / parking arithmetic (flats.ts, which takes plate areas, not designs). It never imports the generators (./designs) or the envelope (./envelope), so a generator or
  * envelope bug shows up as a 'fail' row instead of being hidden. Everything it trusts from the design is
  * the floor plates (shape, z0, z1), the façades and the roof type; every metric is measured again.
  *
@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import { Clipper, FillRule } from 'clipper2-ts';
 import * as P from '../geo/poly';
+import { fitFlats, parkingRequired, PARKING_FLAT_MIN } from './flats';
 import {
   CLAUSE,
   H_MAX,
@@ -42,7 +43,6 @@ import {
   needsRearWalkway,
   openSpaceRatio,
   openingsDistance,
-  parkingSpaces,
   roadSetback,
   setbackClass,
   splayApplies,
@@ -632,23 +632,48 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
     explain: large ? 'A large building: extra fire, access and structure rules apply that this tool does not model.' : 'Not a large building.',
   });
 
-  // ---- parking (info)
+  // ---- flats and parking, re-fitted on the measured plates (v2, G3)
+  const a = ctx.assumptions;
+  const fit = type === 'residential' ? fitFlats(areas, a.efficiency, a.flatMix) : null;
+  const usable = fit ? fit.sellable : gfa * a.efficiency;
+  if (fit) {
+    const overfull = fit.floors.findIndex((f) => f.sellable > f.net + 0.01);
+    const same = design.metrics.units == null || design.metrics.units === fit.flats;
+    row({
+      id: 'flats',
+      label: 'Flats fit the floors',
+      status: overfull >= 0 || !same ? 'fail' : fit.flats > 0 ? 'pass' : 'warn',
+      measured: `${fit.flats} flats, ${m2(fit.sellable)} sellable`,
+      limit: `≤ ${m2(fit.net)} net (${Math.round(a.efficiency * 100)} % of ${m2(gfa)})`,
+      clause: '—',
+      explain:
+        overfull >= 0
+          ? `Floor ${overfull + 1} holds more flat area than its net area.`
+          : !same
+            ? `The card says ${design.metrics.units ?? 0} flats; refitting the measured floors gives ${fit.flats}.`
+            : fit.flats > 0
+              ? `${fit.counts.studio} studio, ${fit.counts.one} 1-bed, ${fit.counts.two} 2-bed, fitted floor by floor into the net area; the rest of each floor is corridor, stairs, lift and lobby.`
+              : 'No flat of the mix fits the net floor area.',
+    });
+  }
   {
-    const units = design.metrics.units ?? (type === 'residential' ? Math.floor(gfa / Math.max(1, ctx.assumptions.unitSize)) : 0);
-    const spaces = parkingSpaces(type, units, ctx.assumptions.unitSize);
+    const park = parkingRequired(type, fit, usable, a.flatMix);
+    const strictNote = park.strict !== undefined ? ` On the stricter reading, where any flat of ${PARKING_FLAT_MIN} m² or more brings every flat under cl. 84(3), it would be ${park.strict}.` : '';
     row({
       id: 'parking',
       label: 'Parking',
-      status: 'info',
-      measured: type === 'residential' ? `${units} units of ${ctx.assumptions.unitSize} m²` : '—',
-      limit: type === 'residential' ? `${spaces} spaces` : 'not modelled',
+      status: park.spaces > 0 ? 'warn' : type === 'house' || type === 'hotel' ? 'na' : 'pass',
+      measured: park.spaces > 0 ? `${park.spaces} spaces needed` : 'none needed',
+      limit: park.basis,
       clause: CLAUSE.parking,
       explain:
-        type === 'residential'
-          ? ctx.assumptions.unitSize >= 60
-            ? 'Units ≥ 60 m² need 1 space each; the layout is not modelled.'
-            : 'Units < 60 m² need no parking.'
-          : 'Parking rules for this type are not modelled.',
+        park.spaces > 0
+          ? `${park.spaces} spaces of 2.4 × 5 m (cl. 86) plus aisles must fit on the plot or in the building; the layout is not modelled.${strictNote}`
+          : type === 'residential'
+            ? `Every flat is under ${PARKING_FLAT_MIN} m², so cl. 83(3) asks for no parking.`
+            : type === 'shop' || type === 'office'
+              ? `Usable area ${m2(usable)} is under the 300 m² that triggers cl. 83(6) / 83(18).`
+              : 'No parking rule for this type.',
     });
   }
 

@@ -18,7 +18,9 @@ const SOURCE_LABEL: Record<string, string> = {
   polygon: 'estimated from the OSM road-area polygon',
   gap_p25: 'estimated from the gap between building rows (25th percentile)',
   manual: 'estimated from aerial imagery',
-  default: 'default for this road class',
+  lanes: 'estimated from the OSM lane count (3 m a lane + 5 m of kerbs and footpaths)',
+  class: 'estimated from the usual lane count for this road class',
+  default: 'narrow-soi default of 4 m; check it on site',
   user: 'set by you',
 };
 

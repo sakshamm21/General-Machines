@@ -394,6 +394,17 @@ const SEED: Record<string, { w: number; src: WidthSource }> = {
 const DEFAULT_W = 4;
 const GAP_MIN_N = 20; // samples needed to trust a computed gap
 const GAP_MAX = 25; // m: above this the building gap is not a road width
+/**
+ * Lane-count estimate for main roads the gap method can't measure (v2, G1). Calibrated on the measured roads
+ * of this extract: the narrowest measured road with each lane count is Tanao (2 lanes, 11 m), Dinso (3, 14 m)
+ * and Chakrabongse (4, 17 m), which is exactly 3 m a lane plus 5 m of kerbs and footpaths. Using the narrowest
+ * keeps the estimate at the low end of what this area's main roads measure. Applied to tertiary and above only:
+ * residential sois with a lanes tag are often far narrower than their tag suggests (Soi Damnoen Klang Tai
+ * is tagged 2 lanes beside the 5 m Nuea).
+ */
+const LANE_W = 3;
+const KERBS_W = 5;
+const laneWidth = (lanes: number) => LANE_W * lanes + KERBS_W;
 
 function isPublicRoad(w: OsmWay): boolean {
   const t = w.tags ?? {};
@@ -510,6 +521,14 @@ function buildRoads(): Road[] {
   const usedIds = new Set<string>();
   const dualLog: string[] = [];
   const unmeasured: string[] = [];
+  const laneLog: string[] = [];
+  // median lane count per main-road class, over the public ways of that class that carry a lanes tag
+  const classLanes = new Map<string, number>();
+  for (const hw of ['primary', 'secondary', 'tertiary']) {
+    const v = pub.filter((w) => w.tags!.highway === hw && /^[1-9]$/.test(w.tags!.lanes ?? '')).map((w) => Number(w.tags!.lanes));
+    if (v.length >= 5) classLanes.set(hw, Math.floor(median(v)));
+  }
+  log(`roads: median lanes by class (tagged ways): ${[...classLanes].map(([k, v]) => `${k} ${v}`).join(', ')}`);
   for (const g of groups.values()) {
     const len = (w: OsmWay) => lineLength(wayLocal(w));
     const tally = (f: (t: Tags) => string | undefined) => {
@@ -557,18 +576,42 @@ function buildRoads(): Road[] {
       // A p25 above GAP_MAX means the gap spans compounds or open space (the cases the research table set by
       // hand after an imagery check); those fall back to the flagged default instead of a made-up number.
       const gp = gapP25(lines!);
+      const lanes = tally((t) => (/^[1-9]$/.test(t.lanes ?? '') ? t.lanes : undefined));
       if (gp.n >= GAP_MIN_N && gp.p25 <= GAP_MAX) { width = Math.floor(gp.p25); widthSource = 'gap_p25'; }
-      else {
-        width = DEFAULT_W;
-        widthSource = 'default';
-        if (en) unmeasured.push(`${name} (${highway}; ${gp.n ? `p25 gap ${Math.round(gp.p25)} m over ${gp.n} samples` : 'no samples'})`);
+      else if (lanes) {
+        // the length-weighted most common lane count along the road
+        // a merged dual carriageway: the tag counts one carriageway's lanes
+        width = laneWidth(Number(lanes) * (dual ? 2 : 1));
+        widthSource = 'lanes';
+        laneLog.push(`${name} (${highway}, ${lanes} lanes${dual ? ' per carriageway' : ''} -> ${width} m; p25 gap ${gp.n ? `${Math.round(gp.p25)} m over ${gp.n} samples` : 'none'})`);
+      } else {
+        // no lane count either: the median lane count of tagged roads of the same class in the extract
+        // (not for slip roads: a _link is usually one or two lanes, whatever its parent class)
+        const cl = highway.endsWith('_link') ? undefined : classLanes.get(highway);
+        if (cl) {
+          width = laneWidth(cl * (dual ? 2 : 1));
+          widthSource = 'class';
+          laneLog.push(`${name} (${highway}, no lanes tag: ${cl} lanes as the class median -> ${width} m)`);
+        } else {
+          width = DEFAULT_W;
+          widthSource = 'default';
+          if (en) unmeasured.push(`${name} (${highway}; ${gp.n ? `p25 gap ${Math.round(gp.p25)} m over ${gp.n} samples` : 'no samples'})`);
+        }
       }
-    } else { width = DEFAULT_W; widthSource = 'default'; }
+    } else {
+      // Minor road (soi, trok, alley): the narrow default. The building-gap method was tried here (v2) and
+      // overstates sois badly (Trok Khian Niwat 13 m, Soi Damnoen Klang Tai 11 m against 5 m for the imagery-
+      // checked Nuea next to it): soi gaps run into courtyards and temple grounds. A narrow soi gets the larger
+      // class 2 setback, so 4 m is the safe side.
+      width = DEFAULT_W;
+      widthSource = 'default';
+    }
 
     roads.push({ id, name, nameTh: th, highway, width, widthSource, lines: lines!.filter((l) => l.length >= 2), dual });
   }
   for (const l of dualLog) log('roads: ' + l);
-  log(`roads: named main roads left at the ${DEFAULT_W} m default (check on imagery): ${unmeasured.join('; ')}`);
+  log(`roads: main roads estimated from lane counts: ${laneLog.join('; ')}`);
+  log(`roads: named main roads left at the ${DEFAULT_W} m default (check on imagery): ${unmeasured.join('; ') || 'none'}`);
   // validation of the gap method against the research table (roadwidth.py)
   for (const n of ['Khao San Road', 'Chakrabongse Road', 'Tanao Road', 'Phra Sumen Road']) {
     const r = roads.find((x) => x.name === n);

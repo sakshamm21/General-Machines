@@ -16,12 +16,12 @@ import {
   needsRearWalkway,
   openingsDistance,
   openSpaceRatio,
-  parkingSpaces,
   useCap,
 } from '../rules/zone';
 import { typeLabel } from '../rules/buildingTypes';
 import { explainEnvelope, type EnvelopeInput } from './envelope';
 import { openSpaceLimit, perStorey, storeyPlan, wideFrontage } from './capacity';
+import { fitFlats, parkingRequired } from './flats';
 
 const m2 = (x: number) => `${Math.round(x).toLocaleString('en-US')} m²`;
 const m = (x: number) => `${(Math.round(x * 100) / 100).toString()} m`;
@@ -333,29 +333,19 @@ export function buildRuleRows(
       });
     }
 
-    // parking
-    if (type === 'residential') {
+    // parking at the capacity (BMA 83–85)
+    if (type === 'residential' || type === 'shop' || type === 'office') {
       const gfa = capacity?.maxGfa ?? 0;
-      const units = Math.floor(gfa / Math.max(1, assumptions.unitSize));
-      const sp = parkingSpaces(type, units, assumptions.unitSize);
+      const fit = type === 'residential' ? fitFlats([gfa], assumptions.efficiency, assumptions.flatMix) : null;
+      const usable = fit ? fit.sellable : gfa * assumptions.efficiency;
+      const park = parkingRequired(type, fit, usable, assumptions.flatMix);
       rows.push({
         id: 'parking',
         group: 'building',
         label: 'Parking',
-        value:
-          sp > 0
-            ? `${sp} spaces (1 per unit ≥ 60 m²; ${units} units of ${assumptions.unitSize} m²)`
-            : `None required: units of ${assumptions.unitSize} m² are under 60 m²`,
+        value: park.spaces > 0 ? `About ${park.spaces} spaces at the capacity (${park.basis})` : `None at the capacity: ${park.basis}`,
         clause: CLAUSE.parking,
         note: 'Layout not modelled',
-      });
-    } else if (type === 'shop' || type === 'office') {
-      rows.push({
-        id: 'parking',
-        group: 'building',
-        label: 'Parking',
-        value: 'May be required for this use; count and layout not modelled',
-        clause: CLAUSE.parking,
       });
     }
   }

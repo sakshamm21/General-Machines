@@ -92,7 +92,9 @@ describe('memoisation and robustness', () => {
       state(CORNER_RING, CORNER_EDGES.map((e) => ({ ...e, width: -5 })), 'shop'),
       state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { groundFloor: 20 }),
       state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { targetGfa: 1 }),
-      state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { unitSize: 0 }),
+      state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { efficiency: 0 }),
+      state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { flatMix: [] }),
+      state(CORNER_RING, CORNER_EDGES, 'residential', 'S1', { flatMix: [{ id: 'two', label: '2-bed', size: 5000, share: 1 }] }),
     ];
     for (const s of bad) {
       const res = computeUncached(s, EMPTY_SITE);

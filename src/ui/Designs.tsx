@@ -103,12 +103,89 @@ function DesignDetail({ d }: { d: DesignResult }) {
         <Metric k="Footprint" v={fmtArea(m.footprint, 0)} />
         <Metric k="Open space" v={fmtArea(m.openSpace, 0)} />
         <Metric k="FAR" v={fmtNum(m.far, 2)} />
-        {m.units != null && <Metric k="Units" v={fmtInt(m.units)} />}
-        {m.parking != null && <Metric k="Parking" v={m.parking > 0 ? fmtInt(m.parking) : 'none'} />}
+        {m.units != null && g.metrics.flatCounts && <Metric k="Flats" v={fmtInt(m.units)} />}
+        {m.sellable != null && <Metric k={g.metrics.flatCounts ? 'Sellable' : 'Usable'} v={fmtArea(m.sellable, 0)} />}
+        {m.parking != null && <Metric k="Parking" v={m.parking > 0 ? `${fmtInt(m.parking)} spaces` : 'none'} />}
       </dl>
+      <FloorSchedule d={d} />
       {g.notes.length > 0 && <p className="dz-notes">{g.notes.join(' ')}</p>}
       <Checklist checks={checks} counts={countChecks(checks)} />
     </div>
+  );
+}
+
+/** Floor by floor: the plates, their net area and flats, summing to the card's totals (v2, G2). */
+function FloorSchedule({ d }: { d: DesignResult }) {
+  const g = d.design;
+  const plotArea = useStore((s) => s.result?.plot.area ?? 0);
+  const res = !!g.metrics.flatCounts;
+  const floors = [...g.floors].sort((a, b) => a.z0 - b.z0);
+  const flatsOf = (f: (typeof floors)[number]) => (f.flats ? f.flats.studio + f.flats.one + f.flats.two : 0);
+  const sum = (k: (f: (typeof floors)[number]) => number) => floors.reduce((s, f) => s + k(f), 0);
+  const gfa = sum((f) => f.area);
+  const net = sum((f) => f.net ?? 0);
+  return (
+    <details className="sched" open data-testid="floor-schedule">
+      <summary>Floor by floor</summary>
+      <table className="sched-table num">
+        <thead>
+          <tr>
+            <th scope="col">Floor</th>
+            <th scope="col">Level</th>
+            <th scope="col">Plate</th>
+            <th scope="col">{res ? 'Net' : 'Usable'}</th>
+            {res ? (
+              <th scope="col" title="Studio · 1-bed · 2-bed">
+                Flats
+              </th>
+            ) : (
+              <th scope="col">Use</th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {floors
+            .map((f, i) => (
+              <tr key={f.index}>
+                <td>{i === 0 ? 'G' : i + 1}</td>
+                <td>
+                  {fmtNum(f.z0, 1)}–{fmtNum(f.z1, 1)} m
+                </td>
+                <td>{fmtNum(f.area, 0)}</td>
+                <td>{fmtNum(f.net ?? 0, 0)}</td>
+                {res ? (
+                  <td title={f.flats ? `${f.flats.studio} studio · ${f.flats.one} 1-bed · ${f.flats.two} 2-bed` : ''}>
+                    {flatsOf(f)}
+                    {f.flats && (
+                      <span className="sched-mix">
+                        {' '}
+                        ({f.flats.studio}·{f.flats.one}·{f.flats.two})
+                      </span>
+                    )}
+                  </td>
+                ) : (
+                  <td className="sched-use">{f.use}</td>
+                )}
+              </tr>
+            ))
+            .reverse()}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colSpan={2}>
+              Total
+            </th>
+            <td data-testid="sched-gfa">{fmtNum(gfa, 0)}</td>
+            <td>{fmtNum(net, 0)}</td>
+            <td>{res ? sum(flatsOf) : ''}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p className="muted small">
+        Areas in m². The plates add up to the floor area, {fmtArea(gfa, 0)}; FAR = {fmtNum(gfa, 0)} ÷ {fmtNum(plotArea, 0)} m² of plot = {fmtNum(plotArea > 0 ? gfa / plotArea : 0, 2)}.
+        {res ? ' Flats in brackets: studio · 1-bed · 2-bed.' : ''}
+      </p>
+    </details>
   );
 }
 

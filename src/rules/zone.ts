@@ -31,7 +31,7 @@ export const CLAUSE = {
   clearance: 'BMA 2544 cl. 55',
   canal: 'Plan 2013 cl. 40',
   large: 'BMA 2544 def. 101',
-  parking: 'BMA 2544 cl. 83–84',
+  parking: 'BMA 2544 cl. 83–85',
 } as const;
 
 export const ZONES: Record<ZoneId, { label: string; far: number; osr: number }> = {
@@ -215,14 +215,6 @@ export const REGIMES = {
 /** Top of the R1 envelope: 10 m for residential (exempt ≤ 3 storeys & ≤ 10 m), 8 m otherwise. */
 export function r1Height(type: BuildingType): number {
   return isResidential(type) ? 10 : 8;
-}
-
-// ---------------------------------------------------------------- parking (BMA 83–84)
-
-/** Residential units ≥ 60 m² need 1 space each; smaller units none. */
-export function parkingSpaces(type: BuildingType, units: number, unitSize: number): number {
-  if (type !== 'residential') return 0;
-  return unitSize >= 60 ? units : 0;
 }
 
 // ---------------------------------------------------------------- Thai land units

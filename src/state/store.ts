@@ -25,6 +25,7 @@ import { classifyEdges } from '../site/classifyEdges';
 import { loadSite } from '../site/loadSite';
 import { ringArea } from '../geo/poly';
 import { ringToLocal } from '../geo/project';
+import { decodeState } from './urlState';
 
 export interface AppStore {
   site: SiteData | null;
@@ -46,6 +47,8 @@ export interface AppStore {
 
   init(): Promise<void>;
   applyPreset(id: string): void;
+  /** Load a whole input state (from a shared link), as one undo step. */
+  loadState(s: State): void;
   /** Set the plot ring (any winding). Re-classifies auto edges; keeps user overrides when the vertex count is unchanged. */
   setPlot(ring: LonLat[], opts?: { record?: boolean }): void;
   setEdge(i: number, patch: Partial<EdgeTag>): void;
@@ -84,6 +87,23 @@ export function normaliseRing(ring: LonLat[]): LonLat[] {
 
 let raf = 0;
 
+/** Compute timing for the ?perf overlay (v2, G4): round trip from send to result, main thread view. */
+export const perfStats = { lastMs: 0, samples: [] as number[], runs: 0 };
+let sentAt = 0;
+const notePerf = () => {
+  if (!sentAt) return;
+  const ms = performance.now() - sentAt;
+  sentAt = 0;
+  perfStats.lastMs = ms;
+  perfStats.runs += 1;
+  perfStats.samples = [...perfStats.samples.slice(-59), ms];
+};
+
+/** Typing in one field is one undo step (v2, G7): commits with the same key within this window coalesce. */
+const COALESCE_MS = 1200;
+let lastKey: string | null = null;
+let lastAt = 0;
+
 // ---- off-main-thread compute (falls back to a synchronous call where Worker isn't available, e.g. tests)
 let worker: Worker | null = null;
 let workerSiteSent = false;
@@ -116,7 +136,10 @@ export const useStore = create<AppStore>((set, get) => {
   const runSync = () => {
     const { site, state } = get();
     try {
-      applyResult(compute(state, site!.ctx));
+      sentAt = performance.now();
+      const r = compute(state, site!.ctx);
+      notePerf();
+      applyResult(r);
     } catch (e) {
       console.error('compute failed', e);
       set({ result: null });
@@ -133,6 +156,7 @@ export const useStore = create<AppStore>((set, get) => {
       w.onmessage = (e: MessageEvent) => {
         const msg = e.data as { seq: number; result?: Result; error?: string };
         inFlight = false;
+        notePerf();
         if (msg.error) {
           console.error('compute failed', msg.error);
           set({ result: null });
@@ -153,6 +177,7 @@ export const useStore = create<AppStore>((set, get) => {
       };
     }
     inFlight = true;
+    sentAt = performance.now();
     w.postMessage({ type: 'compute', seq: ++seq, state });
   };
 
@@ -175,11 +200,16 @@ export const useStore = create<AppStore>((set, get) => {
     if (!raf) raf = requestAnimationFrame(run);
   };
 
-  const commit = (next: State, record = true) => {
+  const commit = (next: State, record = true, key: string | null = null) => {
     const prev = get().state;
+    const now = Date.now();
+    // a run of edits to the same field (typing "14.5") is one undo step
+    const coalesce = record && key !== null && key === lastKey && now - lastAt < COALESCE_MS && get().past.length > 0;
+    lastKey = record ? key : null;
+    lastAt = now;
     set({
       state: next,
-      past: record ? [...get().past.slice(-49), prev] : get().past,
+      past: record && !coalesce ? [...get().past.slice(-49), prev] : get().past,
       future: record ? [] : get().future,
     });
     scheduleCompute();
@@ -206,10 +236,26 @@ export const useStore = create<AppStore>((set, get) => {
       try {
         const site = await loadSite();
         set({ site, siteError: null });
-        if (site.presets.length) get().applyPreset(site.presets[0].id);
+        const fromLink = typeof location !== 'undefined' ? decodeState(location.hash) : null;
+        if (fromLink) get().loadState(fromLink);
+        else if (site.presets.length) get().applyPreset(site.presets[0].id);
       } catch (e) {
         set({ siteError: String(e) });
       }
+    },
+
+    loadState(next) {
+      const plot = normaliseRing(next.plot);
+      // a ring reversed by normalisation needs its edges reversed too; re-classify if the counts disagree
+      const flipped = plot.length > 1 && plot[0] !== next.plot[0];
+      const edges =
+        next.edges.length === plot.length && !flipped
+          ? next.edges.map((e) => ({ ...e }))
+          : get().site
+            ? classifyEdges(ringToLocal(plot), get().site!.ctx)
+            : plot.map(() => ({ kind: 'neighbour' as const, openings: 'auto' as const, auto: true }));
+      set({ presetId: null });
+      commit({ ...next, plot, edges });
     },
 
     applyPreset(id) {
@@ -234,7 +280,9 @@ export const useStore = create<AppStore>((set, get) => {
     setEdge(i, patch) {
       const s = get().state;
       const edges = s.edges.map((e, j) => (j === i ? { ...e, ...patch, auto: false } : e));
-      commit({ ...s, edges });
+      // only number edits coalesce; switching kind or road is its own step
+      const numeric = Object.keys(patch).every((k) => k === 'width' || k === 'widthSource');
+      commit({ ...s, edges }, true, numeric ? `edge:${i}:width` : null);
     },
     resetEdge(i) {
       const { site, state: s } = get();
@@ -251,7 +299,8 @@ export const useStore = create<AppStore>((set, get) => {
     },
     setAssumptions(patch) {
       const s = get().state;
-      commit({ ...s, assumptions: { ...s.assumptions, ...patch } });
+      const keys = Object.keys(patch).sort().join(',');
+      commit({ ...s, assumptions: { ...s.assumptions, ...patch } }, true, keys === 'roof' ? null : `as:${keys}`);
     },
     selectDesign(selectedDesign) {
       set({ selectedDesign });
