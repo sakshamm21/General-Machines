@@ -162,6 +162,13 @@ class ViewControl implements IControl {
 
 // ---------------------------------------------------------------- map controller
 
+/** Device pixel ratio for the map canvas: capped at 1.5 unless ?dpr= says otherwise. */
+export function mapPixelRatio(): number {
+  const dpr = typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const q = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('dpr')) : NaN;
+  return q > 0 && q <= 4 ? q : Math.min(dpr, 1.5);
+}
+
 function mountMap(container: HTMLElement, style: StyleSpecification): () => void {
   const s0 = useStore.getState();
   const b0 = plotBounds(s0.state.plot, 20);
@@ -178,6 +185,9 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
     maxBounds: MAX_BOUNDS,
     attributionControl: { customAttribution: ATTRIBUTION }, // compact (an ⓘ button) on narrow maps
     canvasContextAttributes: { antialias: true },
+    // v2 perf: on high-DPI screens draw at most 1.5 device pixels per CSS pixel (2× costs ~1.8× the fill work
+    // for little visible gain on extruded blocks); ?dpr=N overrides it for testing
+    pixelRatio: mapPixelRatio(),
     fadeDuration: 0,
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');

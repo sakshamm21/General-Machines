@@ -342,6 +342,8 @@ export interface Result {
   mainRegime: RegimeId | null;
   capacity: Capacity | null;
   designs: DesignResult[];
+  /** true on the fast first answer while the designs are still being computed (the designs shown are the previous ones) */
+  designsPending?: boolean;
   warnings: string[];
   ms: number;
 }

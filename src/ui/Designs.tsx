@@ -22,18 +22,25 @@ const STATUS_META: Record<CheckStatus, { label: string; color: string; Icon: typ
 export default function Designs({ designs }: { designs: DesignResult[] }) {
   const selected = useStore((s) => s.selectedDesign);
   const select = useStore((s) => s.selectDesign);
-  if (!designs.length) return <p className="muted small">No concept designs for this input.</p>;
+  const pending = useStore((s) => !!s.result?.designsPending);
+  if (!designs.length) return <p className="muted small">{pending ? 'Working out the designs…' : 'No concept designs for this input.'}</p>;
   const ok = designs.filter((d) => d.design.status === 'ok');
   const passing = ok.filter((d) => d.pass).length;
   const current = designs.find((d) => d.design.id === selected && d.design.status === 'ok');
 
   return (
-    <div className="designs" data-section="designs">
+    <div className={`designs ${pending ? 'is-pending' : ''}`} data-section="designs" aria-busy={pending}>
       <div className="designs-head">
         <h3>Concept designs</h3>
-        <span className={`designs-count ${passing > 0 ? 'is-pass' : 'is-fail'}`}>
-          {fmtInt(passing)} of {fmtInt(designs.length)} pass
-        </span>
+        {pending ? (
+          <span className="designs-count is-updating" data-testid="designs-updating">
+            Updating…
+          </span>
+        ) : (
+          <span className={`designs-count ${passing > 0 ? 'is-pass' : 'is-fail'}`}>
+            {fmtInt(passing)} of {fmtInt(designs.length)} pass
+          </span>
+        )}
       </div>
       <p className="muted small">Select one to see it on the map and check it against every rule.</p>
       <div className="dz-list">

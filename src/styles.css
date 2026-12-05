@@ -1703,3 +1703,13 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* designs follow the envelope once the input pauses (v2) */
+.designs.is-pending .dz-list,
+.designs.is-pending .dz-detail {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.designs-count.is-updating {
+  color: var(--muted);
+}

@@ -407,6 +407,7 @@ export interface ViewSel {
 
 /** The selected design if it is feasible. */
 export function currentDesign(s: ViewSel): Design | null {
+  if (s.result?.designsPending) return null; // the designs on hand belong to the previous input
   const d = s.result?.designs.find((x) => x.design.id === s.selectedDesign)?.design;
   return d && d.status === 'ok' ? d : null;
 }
@@ -416,7 +417,8 @@ export function currentRegime(s: ViewSel): RegimeId | null {
   const r = s.result;
   if (!r) return null;
   if (s.regimeView !== 'auto' && r.envelopes[s.regimeView]) return s.regimeView;
-  const d = currentDesign(s);
+  // while designs are pending, keep the selected design's regime so the envelope doesn't jump mid-drag
+  const d = r.designs.find((x) => x.design.id === s.selectedDesign && x.design.status === 'ok')?.design ?? null;
   if (d && r.envelopes[d.regime]) return d.regime;
   if (r.mainRegime && r.envelopes[r.mainRegime]) return r.mainRegime;
   return (Object.keys(r.envelopes)[0] as RegimeId | undefined) ?? null;

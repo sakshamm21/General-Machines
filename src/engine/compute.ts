@@ -81,7 +81,20 @@ function emptyResult(plot: PlotInfo, state: State, t0: number, warnings: string[
   };
 }
 
-function computeUncached(state: State, site: SiteContext): Result {
+/** Everything but the designs: plot, envelopes, capacity, rules (a few ms), plus what the designs need. */
+interface Base {
+  result: Result;
+  t0: number;
+  stage2: {
+    input: EnvelopeInput;
+    zone: State['zone'];
+    envelopes: Partial<Record<RegimeId, Envelope>>;
+    capacity: Capacity;
+    ctx: Parameters<typeof checkDesign>[1];
+  } | null;
+}
+
+function baseUncached(state: State, site: SiteContext): Base {
   const t0 = now();
   let plot: PlotInfo;
   try {
@@ -89,7 +102,7 @@ function computeUncached(state: State, site: SiteContext): Result {
   } catch (e) {
     plot = { ring: [], area: 0, perimeter: 0, thaiUnits: '', valid: false, issues: [{ level: 'error', message: `Plot error: ${msg(e)}` }] };
   }
-  if (!plot.valid) return emptyResult(plot, state, t0, []);
+  if (!plot.valid) return { result: emptyResult(plot, state, t0, []), t0, stage2: null };
 
   try {
     const edges = alignEdges(state.plot, state.edges ?? [], plot.ring);
@@ -112,25 +125,6 @@ function computeUncached(state: State, site: SiteContext): Result {
       warnings.push(`Capacity could not be computed: ${msg(e)}`);
     }
 
-    let designs: DesignResult[] = [];
-    if (uc.permitted && capacity) {
-      const ds = generateDesigns({ ...input, zone: state.zone, envelopes, maxGfa: capacity.maxGfa });
-      const ctx = { ring: plot.ring, edges, type: state.type, zone: state.zone, assumptions: state.assumptions, site, plotArea: plot.area };
-      designs = ds.map((design) => {
-        let checks: DesignResult['checks'] = [];
-        try {
-          checks = checkDesign(design, ctx);
-        } catch (e) {
-          checks = [{ id: 'error', label: 'Checklist', status: 'fail', measured: '—', limit: '—', clause: '—', explain: `Checker error: ${msg(e)}` }];
-        }
-        return { design, checks, pass: design.status === 'ok' && checks.length > 0 && checks.every((c) => c.status !== 'fail') };
-      });
-      if (!designs.some((d) => d.pass)) {
-        const first = designs.find((d) => d.design.status !== 'ok')?.design.reason;
-        warnings.push(`No design fits this plot${first ? `: ${first.charAt(0).toLowerCase()}${first.slice(1)}` : ''}. Each design card says why.`);
-      }
-    }
-
     let rules: RuleRow[] = [];
     try {
       rules = buildRuleRows(input, state.zone, envelopes, capacity, plot);
@@ -138,17 +132,14 @@ function computeUncached(state: State, site: SiteContext): Result {
       warnings.push(`Rules list could not be built: ${msg(e)}`);
     }
 
-    const first = designs.find((d) => d.pass) ?? designs.find((d) => d.design.status === 'ok');
-    let mainRegime: RegimeId | null = first && envelopes[first.design.regime] ? first.design.regime : null;
-    if (!mainRegime) {
-      try {
-        mainRegime = mainRegimeFor(input, state.zone, envelopes, capacity);
-      } catch {
-        mainRegime = (Object.keys(envelopes) as RegimeId[])[0] ?? null;
-      }
+    let mainRegime: RegimeId | null;
+    try {
+      mainRegime = mainRegimeFor(input, state.zone, envelopes, capacity);
+    } catch {
+      mainRegime = (Object.keys(envelopes) as RegimeId[])[0] ?? null;
     }
 
-    return {
+    const result: Result = {
       plot,
       permitted: uc.permitted,
       notPermittedReason: uc.permitted ? undefined : uc.reason,
@@ -156,13 +147,50 @@ function computeUncached(state: State, site: SiteContext): Result {
       envelopes,
       mainRegime,
       capacity,
-      designs,
+      designs: [],
       warnings,
       ms: now() - t0,
     };
+    const ctx = { ring: plot.ring, edges, type: state.type, zone: state.zone, assumptions: state.assumptions, site, plotArea: plot.area };
+    return { result, t0, stage2: uc.permitted && capacity ? { input, zone: state.zone, envelopes, capacity, ctx } : null };
   } catch (e) {
-    return emptyResult(plot, state, t0, [`Engine error: ${msg(e)}`]);
+    return { result: emptyResult(plot, state, t0, [`Engine error: ${msg(e)}`]), t0, stage2: null };
   }
+}
+
+/** The designs, each checked independently, on top of a base. */
+function withDesigns(b: Base): Result {
+  if (!b.stage2) return { ...b.result, ms: now() - b.t0 };
+  const t1 = now();
+  const { input, zone, envelopes, capacity, ctx } = b.stage2;
+  const warnings = [...b.result.warnings];
+  let designs: DesignResult[] = [];
+  try {
+    const ds = generateDesigns({ ...input, zone, envelopes, maxGfa: capacity.maxGfa });
+    designs = ds.map((design) => {
+      let checks: DesignResult['checks'] = [];
+      try {
+        checks = checkDesign(design, ctx);
+      } catch (e) {
+        checks = [{ id: 'error', label: 'Checklist', status: 'fail', measured: '—', limit: '—', clause: '—', explain: `Checker error: ${msg(e)}` }];
+      }
+      return { design, checks, pass: design.status === 'ok' && checks.length > 0 && checks.every((c) => c.status !== 'fail') };
+    });
+  } catch (e) {
+    warnings.push(`Designs could not be generated: ${msg(e)}`);
+  }
+  if (!designs.some((d) => d.pass)) {
+    const first = designs.find((d) => d.design.status !== 'ok')?.design.reason;
+    warnings.push(`No design fits this plot${first ? `: ${first.charAt(0).toLowerCase()}${first.slice(1)}` : ''}. Each design card says why.`);
+  }
+  const first = designs.find((d) => d.pass) ?? designs.find((d) => d.design.status === 'ok');
+  const mainRegime = first && envelopes[first.design.regime] ? first.design.regime : b.result.mainRegime;
+  // ms: the base's own time plus the designs' (a cached base costs nothing again)
+  return { ...b.result, designs, warnings, mainRegime, ms: b.result.ms + (now() - t1) };
+}
+
+function computeUncached(state: State, site: SiteContext): Result {
+  return withDesigns(baseUncached(state, site));
 }
 
 function msg(e: unknown): string {
@@ -171,12 +199,32 @@ function msg(e: unknown): string {
 
 // ---------------------------------------------------------------- memo (last input only)
 
+const keysOf = (state: State, site: SiteContext): unknown[] => [state.plot, state.edges, state.type, state.zone, state.assumptions, site];
+const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((k, i) => k === b[i]);
+let baseMemo: { keys: unknown[]; base: Base } | null = null;
 let memo: { keys: unknown[]; result: Result } | null = null;
 
+function baseOf(state: State, site: SiteContext): Base {
+  const keys = keysOf(state, site);
+  if (baseMemo && same(baseMemo.keys, keys)) return baseMemo.base;
+  const base = baseUncached(state, site);
+  baseMemo = { keys, base };
+  return base;
+}
+
+/**
+ * The fast part only: plot, envelopes, capacity and rules, with no designs yet (designsPending: true when
+ * designs will follow). The worker sends this first so the allowed space follows a drag at frame rate.
+ */
+export function computeBase(state: State, site: SiteContext): Result {
+  const b = baseOf(state, site);
+  return b.stage2 ? { ...b.result, designsPending: true } : b.result;
+}
+
 export function compute(state: State, site: SiteContext): Result {
-  const keys: unknown[] = [state.plot, state.edges, state.type, state.zone, state.assumptions, site];
-  if (memo && memo.keys.length === keys.length && memo.keys.every((k, i) => k === keys[i])) return memo.result;
-  const result = computeUncached(state, site);
+  const keys = keysOf(state, site);
+  if (memo && same(memo.keys, keys)) return memo.result;
+  const result = withDesigns(baseOf(state, site));
   memo = { keys, result };
   return result;
 }
