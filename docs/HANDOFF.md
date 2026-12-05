@@ -154,4 +154,17 @@ Built by one coordinating session and five parallel agents (pipeline, engine, de
 | B9 | Existing buildings whose centre lies inside the plot are hidden on the map | The site is assumed cleared |
 | B10 | `building:levels` wins over `height` in the pipeline (only Phra Sumen Fort differs: 2 levels vs 32 m) | One inconsistent tag |
 
-**Known issues / next:** real-GPU frame rate not measured (the sandbox renders with SwiftShader); width edits add one undo step per keystroke; the legend covers much of the map on phones; edge labels can overlap on very short edges; the sandbox can't load the basemap or Esri tiles, so check visuals on the live site.
+**Known issues / next:** real-GPU frame rate not measured (the sandbox renders with SwiftShader); width edits add one undo step per keystroke; the sandbox can't load the basemap or Esri tiles, so check visuals on the live site.
+
+## UI simplification (2026-12-05, version two of the interface)
+Sak asked for a simpler view with only the essentials and a more streamlined flow. The engine is unchanged; only the interface moved.
+
+| # | Decision | Why |
+|---|---|---|
+| U1 | One sidebar with three numbered steps (pick a plot, choose a building, see what fits) next to the map; the right panel, its Summary/Rules/Designs tabs, the phone tab bar and the footer are gone | One reading order from input to answer, and the map gets the width the right panel used |
+| U2 | Presets and building types are chips; the plot line shows area, Thai units and the roads the plot faces, with "Edit sides" opening the per-side editor inline | The road a plot faces is a core input, so its summary stays visible while the detailed editor stays out of the way |
+| U3 | The result is the floor-area headline plus what limits it ("Compare every limit" opens the rest), then a compact design list with a verdict each, then the selected design's numbers and checklist | Designs can be compared at a glance; the long checklist no longer pushes the other designs off screen |
+| U4 | Rules that apply and Settings (zone ศ.1/ศ.2, envelope view, floor heights, roof, unit size, target area) are folds at the bottom | Reference and fine-tuning, not needed for a first answer |
+| U5 | Header keeps only the name, undo/redo and About; Clear was dropped (undo or a preset does the same) | Fewer controls competing with the map |
+| U6 | Map: legend starts collapsed, side numbers only show while the sides editor is open or a side is hovered, overlapping edge labels hide the lower-priority one, compact attribution on narrow maps | Fixes the two known map issues from the build (legend over phones, overlapping labels) |
+

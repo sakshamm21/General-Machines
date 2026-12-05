@@ -176,7 +176,7 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
     minZoom: 14.5,
     maxZoom: 21,
     maxBounds: MAX_BOUNDS,
-    attributionControl: { compact: false, customAttribution: ATTRIBUTION },
+    attributionControl: { customAttribution: ATTRIBUTION }, // compact (an ⓘ button) on narrow maps
     canvasContextAttributes: { antialias: true },
     fadeDuration: 0,
   });
@@ -201,7 +201,8 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
   let hiddenKey = '';
   let index: BuildingIndex = { ids: [], pts: [], hs: [], rings: [] };
   let zoneSegs: ReturnType<typeof zoneSegments> = [];
-  const labels: { marker: maplibregl.Marker; el: HTMLDivElement; key: string }[] = [];
+  const labels: { marker: maplibregl.Marker; el: HTMLDivElement; key: string; prio: number }[] = [];
+  let declutterRaf = 0;
   const zoneLabel = (() => {
     const el = document.createElement('div');
     el.className = 'kx-zone-label';
@@ -238,20 +239,26 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
       if (!item) {
         const el = document.createElement('div');
         el.className = 'kx-edge-label';
-        item = { el, key: '', marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(l.at).addTo(map) };
+        item = { el, key: '', prio: 0, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(l.at).addTo(map) };
         labels[k] = item;
       } else {
         item.marker.setLngLat(l.at);
       }
-      const key = `${l.kind}|${l.num}|${l.text}|${hoverEdge === k}`;
+      // Minimal by default: only road / canal names. Numbers (and neighbour edges) show while the
+      // "Roads and sides" editor is open, or for the edge being hovered.
+      const numbered = s.showEdgeNumbers || hoverEdge === k;
+      // which label wins when two overlap: the hovered edge, then named roads by edge length
+      item.prio = (hoverEdge === k ? 1e6 : 0) + (l.text ? 1e3 : 0) + l.length;
+      const key = `${l.kind}|${l.num}|${l.text}|${hoverEdge === k}|${numbered}`;
       if (item.key !== key) {
         item.key = key;
         item.el.dataset.kind = l.kind;
         item.el.classList.toggle('is-hover', hoverEdge === k);
+        item.el.style.display = numbered || l.text ? '' : 'none';
         item.el.replaceChildren();
         const n = document.createElement('b');
         n.textContent = l.num;
-        item.el.append(n);
+        if (numbered) item.el.append(n);
         if (l.text) {
           const t = document.createElement('span');
           t.textContent = l.text;
@@ -259,6 +266,26 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
         }
       }
     });
+    scheduleDeclutter();
+  }
+
+  /** Hide a label that would sit on top of a higher-priority one (HTML markers don't collide on their own). */
+  function declutter() {
+    declutterRaf = 0;
+    if (disposed) return;
+    const placed: DOMRect[] = [];
+    const order = labels.slice().sort((a, b) => b.prio - a.prio);
+    for (const l of order) {
+      l.el.classList.remove('is-clash');
+      if (l.el.style.display === 'none') continue;
+      const r = l.el.getBoundingClientRect();
+      const hit = placed.some((p) => r.left < p.right + 3 && r.right > p.left - 3 && r.top < p.bottom + 2 && r.bottom > p.top - 2);
+      if (hit) l.el.classList.add('is-clash');
+      else placed.push(r);
+    }
+  }
+  function scheduleDeclutter() {
+    if (!declutterRaf && !disposed) declutterRaf = requestAnimationFrame(declutter);
   }
 
   function updateHidden(s: AppStore) {
@@ -412,7 +439,7 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
       if (n.state.plot !== p.state.plot || n.state.edges !== p.state.edges) dirty.plot = true;
       if (n.state.plot !== p.state.plot && !fromEditor) editor?.setPlot(n.state.plot);
       if (n.result !== p.result || n.selectedDesign !== p.selectedDesign || n.regimeView !== p.regimeView) dirty.result = true;
-      if (n.hoverEdge !== p.hoverEdge) dirty.hoverEdge = true;
+      if (n.hoverEdge !== p.hoverEdge || n.showEdgeNumbers !== p.showEdgeNumbers) dirty.hoverEdge = true;
       if (n.hoverRule !== p.hoverRule) dirty.hoverRule = true;
       if (n.dragging !== p.dragging) dirty.dragging = true;
       if (n.drawing !== p.drawing) editor?.setDrawing(n.drawing);
@@ -448,6 +475,10 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
 
   // 'style.load', not 'load': our layers shouldn't wait for slow or blocked basemap tiles
   map.once('style.load', onLoad);
+  map.on('move', scheduleDeclutter);
+  map.on('idle', scheduleDeclutter); // after the first render settles (markers are placed by then)
+  // On a narrow map the attribution is an ⓘ button; start it folded so it doesn't cover the legend.
+  map.once('idle', () => container.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => !disposed && map.resize()) : null;
   ro?.observe(container);
@@ -455,6 +486,9 @@ function mountMap(container: HTMLElement, style: StyleSpecification): () => void
   return () => {
     disposed = true;
     if (raf) cancelAnimationFrame(raf);
+    if (declutterRaf) cancelAnimationFrame(declutterRaf);
+    map.off('move', scheduleDeclutter);
+    map.off('idle', scheduleDeclutter);
     ro?.disconnect();
     unsub?.();
     map.off('style.load', onLoad);

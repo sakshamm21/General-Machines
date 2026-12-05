@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../state/store';
 import type { CheckRow, CheckStatus, DesignResult, RegimeId } from '../types';
 import { COLORS } from '../scene/colors';
-import { fmtArea, fmtInt, fmtM, fmtNum } from './format';
+import { fmtArea, fmtInt, fmtM, fmtNum, plural } from './format';
 import { Bang, Check, Chevron, Cross, Dash, IGlyph } from './icons';
 
 export const REGIME_LABEL: Record<RegimeId, string> = {
@@ -25,92 +25,96 @@ export default function Designs({ designs }: { designs: DesignResult[] }) {
   if (!designs.length) return <p className="muted small">No concept designs for this input.</p>;
   const ok = designs.filter((d) => d.design.status === 'ok');
   const passing = ok.filter((d) => d.pass).length;
+  const current = designs.find((d) => d.design.id === selected && d.design.status === 'ok');
 
   return (
-    <div className="designs">
-      <p className="muted small designs-sum">
-        {fmtInt(ok.length)} of {fmtInt(designs.length)} schemes fit; {fmtInt(passing)} pass every check. Select one to show it on the map.
-      </p>
-      {designs.map((d) => (
-        <DesignCard key={d.design.id} d={d} selected={selected === d.design.id} onSelect={() => select(d.design.id)} />
-      ))}
+    <div className="designs" data-section="designs">
+      <div className="designs-head">
+        <h3>Concept designs</h3>
+        <span className={`designs-count ${passing > 0 ? 'is-pass' : 'is-fail'}`}>
+          {fmtInt(passing)} of {fmtInt(designs.length)} pass
+        </span>
+      </div>
+      <p className="muted small">Select one to see it on the map and check it against every rule.</p>
+      <div className="dz-list">
+        {designs.map((d) => (
+          <DesignRow key={d.design.id} d={d} selected={selected === d.design.id} onSelect={() => select(d.design.id)} />
+        ))}
+      </div>
+      {current && <DesignDetail key={current.design.id} d={current} />}
     </div>
   );
 }
 
-function DesignCard({ d, selected, onSelect }: { d: DesignResult; selected: boolean; onSelect(): void }) {
-  const { design: g, checks, pass } = d;
+/** "A · Compact block" -> "Compact block" (the badge carries the letter). */
+const shortName = (name: string) => name.replace(/^[^·]{1,8}·\s*/, '');
+
+function DesignRow({ d, selected, onSelect }: { d: DesignResult; selected: boolean; onSelect(): void }) {
+  const { design: g, pass } = d;
   const infeasible = g.status !== 'ok';
   const m = g.metrics;
-  const counts = countChecks(checks);
 
   return (
-    <article className={`card design ${selected ? 'is-selected' : ''} ${infeasible ? 'is-infeasible' : ''}`} data-testid={`design-${g.id}`}>
-      <button className="design-head" onClick={onSelect} disabled={infeasible} aria-pressed={selected} aria-label={`${g.name}${infeasible ? ', does not fit' : pass ? ', passes' : ', fails'}`}>
-        <span className="design-badge">{g.id.replace('_', ' ')}</span>
-        <span className="design-title">
-          <span className="design-name">{g.name}</span>
-          <span className="design-summary">{g.summary}</span>
+    <button
+      className={`dz ${selected ? 'is-selected' : ''} ${infeasible ? 'is-infeasible' : ''}`}
+      data-testid={`design-${g.id}`}
+      onClick={onSelect}
+      disabled={infeasible}
+      aria-pressed={selected}
+      aria-label={`${g.name}${infeasible ? ', does not fit' : pass ? ', passes' : ', fails'}`}
+      title={infeasible ? g.reason : g.summary}
+    >
+      <span className="dz-badge">{g.id.replace('_', ' ')}</span>
+      <span className="dz-title">
+        <span className="dz-name">{shortName(g.name)}</span>
+        <span className="dz-sub num">
+          {infeasible ? g.reason || 'Does not fit the allowed envelope.' : `${fmtArea(m.gfa, 0)} · ${plural(m.floors, 'storey')} · ${fmtM(g.height)}`}
         </span>
-        {infeasible ? (
-          <span className="verdict verdict-na">No fit</span>
-        ) : pass ? (
-          <span className="verdict verdict-pass" data-testid={`verdict-${g.id}`}>
-            <Check size={12} /> Pass
-          </span>
-        ) : (
-          <span className="verdict verdict-fail" data-testid={`verdict-${g.id}`}>
-            <Cross size={12} /> Fail
-          </span>
-        )}
-      </button>
-
+      </span>
       {infeasible ? (
-        <p className="design-reason">{g.reason || 'No design of this kind fits the allowed envelope.'}</p>
+        <span className="verdict verdict-na">No fit</span>
+      ) : pass ? (
+        <span className="verdict verdict-pass" data-testid={`verdict-${g.id}`}>
+          <Check size={11} /> Pass
+        </span>
       ) : (
-        <>
-          <dl className="metrics">
-            <Metric k="GFA" v={fmtArea(m.gfa)} strong />
-            <Metric k="Floors" v={fmtInt(m.floors)} />
-            <Metric k="Height" v={fmtM(g.height)} />
-            <Metric k="Footprint" v={fmtArea(m.footprint)} />
-            <Metric k="FAR" v={fmtNum(m.far, 2)} />
-            <Metric k="Open space" v={fmtArea(m.openSpace)} />
-            <Metric k="Planted" v={fmtArea(m.planted)} />
-            {m.units != null && <Metric k="Units" v={fmtInt(m.units)} />}
-            {m.parking != null && <Metric k="Parking" v={m.parking > 0 ? `${fmtInt(m.parking)} spaces` : 'none required'} />}
-          </dl>
-          <div className="design-foot">
-            <span className={`regime-chip regime-${g.regime}`} title={REGIME_LABEL[g.regime]}>
-              {g.regime} · {REGIME_LABEL[g.regime]}
-            </span>
-            <span className="roof-note muted small">
-              {g.roof.type === 'flat' ? 'flat roof' : 'pitched roof'} +{fmtM(g.roof.allowance)}
-            </span>
-          </div>
-          {g.notes.length > 0 && (
-            <ul className="design-notes">
-              {g.notes.map((n, i) => (
-                <li key={i}>{n}</li>
-              ))}
-            </ul>
-          )}
-          {selected ? (
-            <Checklist checks={checks} counts={counts} />
-          ) : (
-            <button className="link-btn" onClick={onSelect}>
-              Show on map and open the checklist ({summary(counts)})
-            </button>
-          )}
-        </>
+        <span className="verdict verdict-fail" data-testid={`verdict-${g.id}`}>
+          <Cross size={11} /> Fail
+        </span>
       )}
-    </article>
+    </button>
   );
 }
 
-function Metric({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
+/** The selected design: a few numbers, then its checklist. */
+function DesignDetail({ d }: { d: DesignResult }) {
+  const { design: g, checks } = d;
+  const m = g.metrics;
   return (
-    <div className={`metric ${strong ? 'is-strong' : ''}`}>
+    <div className="dz-detail" data-testid="design-detail">
+      <div className="dz-detail-head">
+        <span className="dz-detail-title">{g.name}</span>
+        <span className={`regime-chip regime-${g.regime}`} title={`${REGIME_LABEL[g.regime]}, ${g.roof.type} roof +${fmtM(g.roof.allowance)}`}>
+          {g.regime} · {REGIME_LABEL[g.regime]}
+        </span>
+      </div>
+      <dl className="dz-facts">
+        <Metric k="Floor area" v={fmtArea(m.gfa, 0)} />
+        <Metric k="Footprint" v={fmtArea(m.footprint, 0)} />
+        <Metric k="Open space" v={fmtArea(m.openSpace, 0)} />
+        <Metric k="FAR" v={fmtNum(m.far, 2)} />
+        {m.units != null && <Metric k="Units" v={fmtInt(m.units)} />}
+        {m.parking != null && <Metric k="Parking" v={m.parking > 0 ? fmtInt(m.parking) : 'none'} />}
+      </dl>
+      {g.notes.length > 0 && <p className="dz-notes">{g.notes.join(' ')}</p>}
+      <Checklist checks={checks} counts={countChecks(checks)} />
+    </div>
+  );
+}
+
+function Metric({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="metric">
       <dt>{k}</dt>
       <dd className="num">{v}</dd>
     </div>
@@ -123,13 +127,6 @@ function countChecks(rows: CheckRow[]): Counts {
   for (const r of rows) c[r.status] = (c[r.status] ?? 0) + 1;
   return c;
 }
-function summary(c: Counts) {
-  return (['fail', 'pass', 'warn', 'info', 'na'] as CheckStatus[])
-    .filter((s) => c[s] > 0)
-    .map((s) => `${c[s]} ${STATUS_META[s].label}`)
-    .join(' · ');
-}
-
 function Checklist({ checks, counts }: { checks: CheckRow[]; counts: Counts }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [all, setAll] = useState(false);
@@ -168,23 +165,23 @@ function Checklist({ checks, counts }: { checks: CheckRow[]; counts: Counts }) {
                 <span className="check-icon" style={{ background: meta.color }} title={meta.label} aria-label={meta.label}>
                   <meta.Icon size={11} />
                 </span>
-                <span className="check-text">
-                  <span className="check-label">{c.label}</span>
-                  <span className="check-vals">
-                    <span className="num">{c.measured || '–'}</span>
-                    {c.limit && (
-                      <>
-                        <span className="muted"> vs </span>
-                        <span className="num">{c.limit}</span>
-                      </>
-                    )}
-                    {c.clause && <span className="clause"> · {c.clause}</span>}
-                  </span>
-                </span>
+                <span className="check-label">{c.label}</span>
+                <span className="check-measured num">{c.measured || '–'}</span>
                 <Chevron open={expanded} size={12} className="check-chev" />
               </button>
               {expanded && (
                 <div className="check-detail">
+                  {(c.limit || c.clause) && (
+                    <p className="check-limit">
+                      {c.limit && (
+                        <>
+                          Limit <span className="num">{c.limit}</span>
+                        </>
+                      )}
+                      {c.limit && c.clause && ' · '}
+                      {c.clause && <span className="clause">{c.clause}</span>}
+                    </p>
+                  )}
                   <p>{c.explain || 'No further detail for this check.'}</p>
                 </div>
               )}

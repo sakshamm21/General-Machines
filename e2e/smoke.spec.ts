@@ -133,3 +133,42 @@ test('loads, renders the envelope, switches presets and drags a vertex', async (
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('sidebar flow: building type, designs, sides editor and folds', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await ready(page);
+
+  // step 3 shows the headline and the design list with a verdict per scheme
+  await expect(page.getByTestId('max-gfa')).toBeVisible();
+  await expect(page.getByTestId('verdict-A')).toBeVisible();
+  await expect(page.getByTestId('checklist')).toBeVisible();
+
+  // a banned type replaces the result with the reason
+  await page.getByTestId('type-hotel').click();
+  await expect(page.getByTestId('not-permitted')).toBeVisible();
+  await expect(page.getByTestId('design-A')).toHaveCount(0);
+  await page.getByTestId('type-shop').click();
+  await expect(page.getByTestId('design-A')).toBeVisible();
+
+  // selecting another design moves the checklist to it
+  await page.getByTestId('design-B').click();
+  await expect(page.getByTestId('design-B')).toHaveAttribute('aria-pressed', 'true');
+
+  // the sides editor opens inline and numbers the sides on the map
+  await page.getByTestId('edit-sides').click();
+  await expect(page.getByTestId('edge-0')).toBeVisible();
+  await expect.poll(() => page.locator('.kx-edge-label b').count()).toBeGreaterThan(0);
+  await page.getByTestId('edit-sides').click();
+  await expect(page.getByTestId('edge-0')).toHaveCount(0);
+
+  // reference and settings stay folded until asked for
+  await expect(page.getByTestId('zone-S1')).toHaveCount(0);
+  await page.getByTestId('fold-settings').click();
+  await expect(page.getByTestId('zone-S1')).toBeVisible();
+  await page.getByTestId('fold-rules').click();
+  await expect(page.locator('[data-testid^="rule-"]').first()).toBeVisible();
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
