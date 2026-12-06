@@ -34,4 +34,3 @@ export function toLonLat([x, y]: Pt, origin: LonLat = ORIGIN): LonLat {
 }
 
 export const ringToLocal = (r: LonLat[]): Pt[] => r.map((p) => toLocal(p));
-export const ringToLonLat = (r: Pt[]): LonLat[] => r.map((p) => toLonLat(p));

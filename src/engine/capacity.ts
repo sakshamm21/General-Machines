@@ -126,18 +126,6 @@ export function class1GfaLimit(type: BuildingType, n: number, height: number, ro
   return Math.round(lo * 1000) / 1000;
 }
 
-export interface EnvelopeGfa {
-  storeys: number;
-  regime: RegimeId | null;
-  height: number;
-  roofDeck: number;
-  /** slice area at each storey's top */
-  floors: number[];
-  gfa: number;
-  /** R1 only: the GFA that keeps the building in class 1 */
-  classLimit?: number;
-}
-
 /** Envelope GFA for n storeys in a given regime (no regime logic). */
 export function envelopeGfaIn(env: Envelope | undefined, plan: StoreyPlan, n: number): number[] {
   if (!env) return [];

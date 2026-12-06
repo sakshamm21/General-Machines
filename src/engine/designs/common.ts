@@ -895,11 +895,6 @@ export function infeasible(prep: Prep | null, id: DesignId, name: string, reason
   };
 }
 
-/** Planted-share check the generator applies to its own result (the checker re-measures it). */
-export function plantedOk(d: Design): boolean {
-  return d.metrics.planted >= PLANTED_SHARE * d.metrics.openSpace + M_AREA;
-}
-
 /** Why nothing fits at ground level, in words ("plot too narrow: ..."). */
 export function groundReason(prep: Prep, E: Shape, st: Stack, regime: RegimeId): string {
   const a = P.area(E);

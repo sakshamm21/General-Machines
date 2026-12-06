@@ -265,7 +265,6 @@ export function checkDesign(design: Design, ctx: CheckContext): CheckRow[] {
   const open = P.difference(plot, covered);
   const openA = P.area(open);
   const cls = setbackClass(type, storeys, height, gfa, roofDeck);
-  const clr = clearance(height);
 
   // min distance from each floor plate to each plot edge
   const dist: number[][] = plates.map((s) => E.map((e) => P.minDistShapeToSegment(s, e.a, e.b)));

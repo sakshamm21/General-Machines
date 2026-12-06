@@ -34,7 +34,7 @@ Vite + React + TypeScript, Zustand · MapLibre GL JS + OpenFreeMap (no API key) 
 - Raw OSM extract (bbox 100.4905,13.7535 to 100.5040,13.7650): `docs/research/data/osm_khaosan_bbox_2026-12-04.json`
 - Presets: `docs/research/data/demo_plot_corner.geojson` (default: Khaosan × Tanao corner site, 588.1 m²) and `docs/research/data/demo_plot.geojson` (vacant lot, 2,022.9 m², landlocked)
 - Legal texts (Thai, PDFs + extracted text): `docs/research/data/` and `docs/research/data/text/`
-- The offline pipeline (to be written in `pipeline/`) turns the OSM extract into `public/data/*.geojson`.
+- The offline pipeline in `pipeline/` (`npm run pipeline`) turns the OSM extract into `public/data/*.geojson`.
 
 ## Commands
 - `npm install` (an `.npmrc` sets `legacy-peer-deps`; npm's peer resolver crashes on vitest's optional peers otherwise)

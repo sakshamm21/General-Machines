@@ -263,19 +263,6 @@ export function largestComponent(s: Shape): Shape {
   return best;
 }
 
-/** Drop components smaller than minArea. */
-export function dropSmall(s: Shape, minArea: number): Shape {
-  return components(s)
-    .filter((c) => area(c) >= minArea)
-    .flat();
-}
-
-/** Remove parts narrower than w (morphological opening: inset w/2 then outset w/2). */
-export function openBy(s: Shape, w: number): Shape {
-  if (w <= 0) return s;
-  return intersection(offset(offset(s, -w / 2), w / 2), s);
-}
-
 /** Bounding box [minx, miny, maxx, maxy]. */
 export function bbox(s: Shape): [number, number, number, number] {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -307,16 +294,3 @@ export function rect(x0: number, y0: number, x1: number, y1: number): Shape {
   return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
 }
 
-/** Half-plane clip: keep the part of shape s on the left of the directed line a→b, within `extent` m. */
-export function halfPlaneLeft(a: Pt, b: Pt, extent = 2000): Shape {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const L = Math.hypot(dx, dy) || 1;
-  const ux = dx / L, uy = dy / L;
-  const nx = -uy, ny = ux; // left normal
-  const p0: Pt = [a[0] - ux * extent, a[1] - uy * extent];
-  const p1: Pt = [a[0] + ux * extent, a[1] + uy * extent];
-  const p2: Pt = [p1[0] + nx * extent, p1[1] + ny * extent];
-  const p3: Pt = [p0[0] + nx * extent, p0[1] + ny * extent];
-  return [[p0, p1, p2, p3]];
-}

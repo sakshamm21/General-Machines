@@ -59,12 +59,6 @@ export const Redo = ({ size, ...p }: P) => (
   </svg>
 );
 
-export const Trash = ({ size, ...p }: P) => (
-  <svg {...base(size)} {...p}>
-    <path d="M2.8 4.5h10.4M6.3 4.5V3h3.4v1.5M4.2 4.5l.7 8.5h6.2l.7-8.5" {...stroke} strokeWidth={1.4} />
-  </svg>
-);
-
 export const Pencil = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}>
     <path d="M10.5 2.8l2.7 2.7-7.6 7.6-3.2.5.5-3.2z" {...stroke} strokeWidth={1.4} />

@@ -126,10 +126,6 @@ export function needsRearWalkway(type: BuildingType): boolean {
 
 // ---------------------------------------------------------------- BMA 49 2:1
 
-/** Max height at horizontal distance d from the opposite right-of-way line. */
-export function twoToOneHeight(d: number): number {
-  return 2 * d;
-}
 /** Roads further than this from the plot can't bind (D13c). */
 export const TWO_TO_ONE_RADIUS = 60;
 

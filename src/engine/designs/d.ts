@@ -73,12 +73,6 @@ export function dCheck(prep: Prep): { cap: number; uncapped: number } | { why: s
   return { cap: uc.cap, uncapped };
 }
 
-/** Should D be tried at all? (dCheck without the reason.) */
-export function dApplies(prep: Prep): { cap: number; uncapped: number } | null {
-  const c = dCheck(prep);
-  return c && 'cap' in c ? c : null;
-}
-
 /**
  * How D cuts the plot: 'side' = strips square to the anchor edge, side by side, each with part of the road
  * frontage; 'deep' = strips parallel to it, front to back, for a plot too narrow along the road to split
@@ -384,15 +378,6 @@ function tryK(prep: Prep, k: number, build: BuildOne, cut: Cut): Design[] | null
   const fac = windowsBetween(prep, parts);
   if (!fac) return null;
   return parts.map((d, i) => ({ ...d, facades: fac[i] }));
-}
-
-/**
- * Design D, or null when it doesn't apply or brings nothing over one capped building. Tries the number of
- * buildings the uncapped capacity suggests, then one fewer; side by side, then front to back (at most four tries).
- */
-export function designD(prep: Prep, build: BuildOne): Design | null {
-  const o = designDOrWhy(prep, build);
-  return typeof o === 'string' ? null : o;
 }
 
 /** Design D, or why it isn't offered when the use cap limits the plot (a sentence for the UI), or null. */

@@ -10,7 +10,7 @@ Written at the end of the first (research and planning) session, 2026-12-04 ~15:
 | 2. Site data + stack | ✅ done | `research/site-data-and-stack.md`, `research/data/`, `research/scripts/`, `research/img/` |
 | 3. Architecture plan | ✅ done (re-checked, reviewed, fixtures verified) | `research/architecture.md` |
 | 4. Build: M1–M3 and most of M4 (scaffold, pipeline, engine, designs A/A-low/B/C, independent checker, map, panels, property test, Playwright smoke, Vercel) | ✅ done Dec 4 ~19:45 UTC (version one) | https://khaosan-envelope.vercel.app, PR from `claude/project-thread-4x2ovx`; see "Build session" below |
-| 5. Candidate's manual test and feature feedback, then M5 write-up and submission | ⏭ **next** | |
+| 5. Candidate's manual test and feature feedback, then M5 write-up and submission | ✅ submitted 2026-12-06 | v2 below; write-up in the submission doc |
 
 ## Decision log (what was decided and why)
 | # | Decision | Why |
@@ -87,7 +87,7 @@ Also noted, no change needed: the plan's commercial and office caps are "operati
 3. ✅ Manual road widths: closed, see D16.
 4. ✅ Readings, demo plot and review items: decided by the candidate (D13, D13b, D13c, D17, D22–D24).
 5. ⚠️ Soi Damnoen Klang Nuea width 5 m is a building-gap estimate (5.4–7.0 m); check on imagery during M1 if time.
-6. ⚠️ Pick and pin the synchronous Clipper port at scaffold time; record it in CLAUDE.md.
+6. ✅ Clipper port pinned at scaffold: clipper2-ts 2.0.1 (see CLAUDE.md).
 6b. ✅ P1–P4 accepted by the candidate (D26–D29).
 7. Not modelled (state in write-up): parking layout (the space count is checked since v2), fire code, EIA, FAR bonuses, the 2027 draft plan, plan clause 40's 2 m strip on listed roads.
 
@@ -154,7 +154,7 @@ Built by one coordinating session and five parallel agents (pipeline, engine, de
 | B9 | Existing buildings whose centre lies inside the plot are hidden on the map | The site is assumed cleared |
 | B10 | `building:levels` wins over `height` in the pipeline (only Phra Sumen Fort differs: 2 levels vs 32 m) | One inconsistent tag |
 
-**Known issues / next:** real-GPU frame rate not measured (the sandbox renders with SwiftShader); width edits add one undo step per keystroke; the sandbox can't load the basemap or Esri tiles, so check visuals on the live site.
+**Known issues / next:** real-GPU frame rate not measured (the sandbox renders with SwiftShader); the sandbox can't load the basemap or Esri tiles, so check visuals on the live site.
 
 ## UI simplification (2026-12-05, version two of the interface)
 Sak asked for a simpler view with only the essentials and a more streamlined flow. The engine is unchanged; only the interface moved.

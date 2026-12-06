@@ -36,13 +36,6 @@ export function fmtPct(v: number | null | undefined, d?: number): string {
   return `${fmtNum(p, dd)} %`;
 }
 
-/** Compute time: "3.2 ms", "<1 ms". */
-export function fmtMs(v: number | null | undefined): string {
-  if (!ok(v)) return '–';
-  if (v < 1) return '< 1 ms';
-  return `${fmtNum(v, v < 10 ? 1 : 0)} ms`;
-}
-
 /** Parse a user-typed number ("1,000", " 3.5 ") → number or null. */
 export function parseNum(s: string): number | null {
   const t = s.replace(/[,\s_]/g, '');
