@@ -344,6 +344,8 @@ export interface Result {
   designs: DesignResult[];
   /** true on the fast first answer while the designs are still being computed (the designs shown are the previous ones) */
   designsPending?: boolean;
+  /** why there is no design D (separate buildings) when the use cap limits the plot: one sentence for the UI */
+  splitNote?: string;
   warnings: string[];
   ms: number;
 }

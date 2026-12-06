@@ -313,9 +313,14 @@ function Results({ result }: { result: Result }) {
         </div>
       )}
       {result.capacity && result.permitted && (
-        <CapacitySummary capacity={result.capacity} plotArea={result.plot.area} split={result.designs.find((d) => d.design.id === 'D' && d.design.status === 'ok')} />
+        <CapacitySummary
+          capacity={result.capacity}
+          plotArea={result.plot.area}
+          split={result.designs.find((d) => d.design.id === 'D' && d.design.status === 'ok')}
+          noSplit={result.splitNote}
+        />
       )}
-      {result.permitted && <Designs designs={result.designs} />}
+      {result.permitted && <Designs designs={result.designs} noSplit={result.splitNote} />}
     </>
   );
 }

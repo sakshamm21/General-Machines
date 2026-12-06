@@ -120,7 +120,9 @@ export default function AboutModal({ onClose }: { onClose(): void }) {
               <b>Separate buildings (design D)</b>: the condominium cap (plan cl. 31(11)) and the office cap (ordinance cl. 5(12)) are worded per building, while FAR
               and open space count every building on the plot (plan cl. 4). Where the plot has room, D puts up two or more buildings, each under the cap. This is a
               reading, flagged as a warning in D's checklist; the one-building designs stay the main answer. The buildings keep their own clearances (BMA 55 ¶3), and
-              windows facing the other building stay as far from it as from a boundary drawn between them (the tool's conservative reading of cl. 54).
+              windows facing the other building stay as far from it as from a boundary drawn between them (the tool's conservative reading of cl. 54). The plot
+              is cut side by side so each building has road frontage, or front to back on a deep, narrow plot (the back buildings ≤ 3 storeys, BMA 52(6)). Shops
+              get no D: their cap counts operating area across all buildings (plan cl. 31(12)). When D isn't offered, the design list says why.
             </li>
           </ol>
 

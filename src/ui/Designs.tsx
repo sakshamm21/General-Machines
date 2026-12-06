@@ -19,7 +19,7 @@ const STATUS_META: Record<CheckStatus, { label: string; color: string; Icon: typ
   na: { label: 'n/a', color: '#8a8f98', Icon: Dash },
 };
 
-export default function Designs({ designs }: { designs: DesignResult[] }) {
+export default function Designs({ designs, noSplit }: { designs: DesignResult[]; noSplit?: string }) {
   const selected = useStore((s) => s.selectedDesign);
   const select = useStore((s) => s.selectDesign);
   const pending = useStore((s) => !!s.result?.designsPending);
@@ -47,6 +47,16 @@ export default function Designs({ designs }: { designs: DesignResult[] }) {
         {designs.map((d) => (
           <DesignRow key={d.design.id} d={d} selected={selected === d.design.id} onSelect={() => select(d.design.id)} />
         ))}
+        {noSplit && !designs.some((d) => d.design.id === 'D') && (
+          <div className="dz is-infeasible dz-none" data-testid="design-D-none" role="note" aria-label={`D · Separate buildings, not offered: ${noSplit}`}>
+            <span className="dz-badge">D</span>
+            <span className="dz-title">
+              <span className="dz-name">Separate buildings</span>
+              <span className="dz-sub">{noSplit}</span>
+            </span>
+            <span className="verdict verdict-na">Not offered</span>
+          </div>
+        )}
       </div>
       {current && <DesignDetail key={current.design.id} d={current} />}
     </div>

@@ -13,7 +13,7 @@ import { type GenInput, type Prep, frontageOk, infeasible, prepare, subjectTo526
 import { NAME_A, NAME_A_LOW, designA, designALow } from './a';
 import { NAME_B, designB } from './b';
 import { NAME_C, designC } from './c';
-import { NAME_D, designD } from './d';
+import { NAME_D, designDOrWhy } from './d';
 
 export type { GenInput } from './common';
 
@@ -58,7 +58,12 @@ function withFrontage(prep: Prep, id: DesignId, gen: (nCap: number) => Design | 
   return infeasible(prep, id, d.name, SHORT_FRONTAGE, d.regime);
 }
 
-export function generateDesigns(gin: GenInput): Design[] {
+/** Filled by generateDesigns: why there is no design D, when the use cap is what limits the plot. */
+export interface DesignsMeta {
+  splitNote?: string;
+}
+
+export function generateDesigns(gin: GenInput, meta?: DesignsMeta): Design[] {
   let prep: Prep;
   try {
     prep = prepare(gin);
@@ -77,13 +82,18 @@ export function generateDesigns(gin: GenInput): Design[] {
   if (b) out.push(b);
   const c = guarded(prep, 'C', () => withFrontage(prep, 'C', (n) => designC(prep, n)));
   if (c) out.push(c);
-  // D · separate buildings: only when the plot holds more than one capped building (shown only when it works)
-  const d = guarded(prep, 'D', () =>
-    designD(prep, (g) => {
+  // D · separate buildings: only when the plot holds more than one capped building (shown only when it works;
+  // otherwise, when the use cap binds, the reason goes to meta.splitNote for the UI)
+  let why: string | null = null;
+  const d = guarded(prep, 'D', () => {
+    const o = designDOrWhy(prep, (g) => {
       const p = prepare(g);
       return withFrontage(p, 'A', (n) => designA(p, n));
-    }),
-  );
+    });
+    if (typeof o === 'string') why = o;
+    return typeof o === 'string' ? null : o;
+  });
   if (d && d.status === 'ok') out.push(d);
+  else if (meta && why) meta.splitNote = why;
   return out;
 }

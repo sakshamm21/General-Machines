@@ -140,7 +140,7 @@ export const useStore = create<AppStore>((set, get) => {
     }
     if (result.designsPending) {
       // the fast first answer: keep showing the previous designs (dimmed, hidden on the map) until they follow
-      set({ result: { ...result, designs: get().result?.designs ?? [] } });
+      set({ result: { ...result, designs: get().result?.designs ?? [], splitNote: get().result?.splitNote } });
       return;
     }
     const sel = get().selectedDesign;

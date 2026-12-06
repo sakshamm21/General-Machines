@@ -5,7 +5,18 @@ import { Chevron } from './icons';
 import { fmtArea, fmtNum, plural } from './format';
 
 /** The headline: the most floor area the rules allow, what limits it, and every limit on demand. */
-export default function CapacitySummary({ capacity, plotArea, split }: { capacity: Capacity; plotArea: number; split?: DesignResult }) {
+export default function CapacitySummary({
+  capacity,
+  plotArea,
+  split,
+  noSplit,
+}: {
+  capacity: Capacity;
+  plotArea: number;
+  split?: DesignResult;
+  /** why there is no design D, when the use cap is the limit */
+  noSplit?: string;
+}) {
   const [open, setOpen] = useState(false);
   const select = useStore((s) => s.selectDesign);
   const nB = split?.design.buildings?.length ?? 0;
@@ -39,6 +50,11 @@ export default function CapacitySummary({ capacity, plotArea, split }: { capacit
             {nB} separate buildings
           </button>{' '}
           could hold {fmtArea(split.design.metrics.gfa, 0)} (design D{split.pass ? '' : ', fails a check'}). A reading, flagged in its checklist.
+        </p>
+      )}
+      {!(split && nB > 1) && noSplit && (
+        <p className="cap-split" data-testid="cap-nosplit">
+          No separate buildings (design D) here. {noSplit}
         </p>
       )}
       <button className="link-btn small cap-more" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="capacity-more">
