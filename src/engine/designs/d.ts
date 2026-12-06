@@ -41,32 +41,64 @@ export function uncappedGfa(prep: Prep): number {
   return best;
 }
 
-/** Should D be tried at all? Residential and office, with room for more than one capped building. */
-export function dApplies(prep: Prep): { cap: number; uncapped: number } | null {
+/** Is the use cap the limit here? (FAR, open space or the envelope may bind first.) */
+function capBinds(prep: Prep, cap: number): boolean {
+  return prep.gin.maxGfa >= cap - 0.5;
+}
+
+/**
+ * Should D be tried at all? Residential and office, with room for more than one capped building. Otherwise,
+ * when the use cap is what limits the plot, a one-line reason the UI shows in D's place (null: not relevant).
+ */
+export function dCheck(prep: Prep): { cap: number; uncapped: number } | { why: string } | null {
   const { gin } = prep;
-  if (gin.type !== 'residential' && gin.type !== 'office') return null;
   if (gin.maxGfa < MIN_PLATE || !Object.values(gin.envelopes).some((e) => e && e.groundArea > 0)) return null;
   const uc = useCap(gin.type, gin.zone);
-  if (!uc.permitted || uc.cap === null) return null;
+  if (!uc.permitted || uc.cap === null || !capBinds(prep, uc.cap)) return null;
+  if (gin.type === 'shop')
+    return {
+      why:
+        "Splitting a shop into buildings doesn't raise its cap: the cap counts the business's operating area (พื้นที่ประกอบการ) " +
+        'on the whole plot, in every building (plan 2013 cl. 31(12), cl. 4).',
+    };
+  if (gin.type !== 'residential' && gin.type !== 'office') return null;
   const user = gin.assumptions.targetGfa;
-  if (user !== null && user !== undefined && user > 0 && user <= uc.cap + MIN_PLATE) return null;
+  if (user !== null && user !== undefined && user > 0 && user <= uc.cap + MIN_PLATE)
+    return { why: `Your target floor area (${fmt0(user)} m²) fits in one building. Clear it to try separate buildings.` };
   const uncapped = uncappedGfa(prep);
-  if (uncapped <= uc.cap + MIN_PLATE) return null;
+  if (uncapped <= uc.cap + MIN_PLATE)
+    return {
+      why: `FAR, open space and the allowed envelope give this plot only ${fmt0(uncapped)} m² in all, so a second building would add almost nothing.`,
+    };
   return { cap: uc.cap, uncapped };
 }
 
-/** Cut the plot into k strips of equal area, square to the anchor edge (CCW rings, largest piece of each). */
-export function strips(prep: Prep, k: number): Ring[] | null {
+/** Should D be tried at all? (dCheck without the reason.) */
+export function dApplies(prep: Prep): { cap: number; uncapped: number } | null {
+  const c = dCheck(prep);
+  return c && 'cap' in c ? c : null;
+}
+
+/**
+ * How D cuts the plot: 'side' = strips square to the anchor edge, side by side, each with part of the road
+ * frontage; 'deep' = strips parallel to it, front to back, for a plot too narrow along the road to split
+ * side by side (only the front building faces the road; the others keep to what BMA 52(6) allows without it).
+ */
+export type Cut = 'side' | 'deep';
+
+/** Cut the plot into k strips of equal area (CCW rings, largest piece of each). */
+export function strips(prep: Prep, k: number, cut: Cut = 'side'): Ring[] | null {
   const f = prep.frame;
   const uv = uvBounds(f, prep.plot);
-  const uA = uv.u0 - 1;
-  const uB = uv.u1 + 1;
-  const upTo = (v: number) => P.area(P.intersection(prep.plot, uvRect(f, uA, uB, uv.v0 - 1, v)));
+  // side: cut along v (lines square to the anchor edge); deep: along u (lines parallel to it, front to back)
+  const [lo0, hi0] = cut === 'side' ? [uv.v0, uv.v1] : [uv.u0, uv.u1];
+  const rect = (a: number, b: number) => (cut === 'side' ? uvRect(f, uv.u0 - 1, uv.u1 + 1, a, b) : uvRect(f, a, b, uv.v0 - 1, uv.v1 + 1));
+  const upTo = (x: number) => P.area(P.intersection(prep.plot, rect(lo0 - 1, x)));
   const cuts: number[] = [];
   for (let j = 1; j < k; j++) {
     const goal = (j * prep.A) / k;
-    let lo = cuts.length ? cuts[cuts.length - 1] : uv.v0;
-    let hi = uv.v1;
+    let lo = cuts.length ? cuts[cuts.length - 1] : lo0;
+    let hi = hi0;
     for (let it = 0; it < 32 && hi - lo > 1e-3; it++) {
       const mid = (lo + hi) / 2;
       if (upTo(mid) < goal) lo = mid;
@@ -76,9 +108,9 @@ export function strips(prep: Prep, k: number): Ring[] | null {
   }
   const out: Ring[] = [];
   for (let j = 0; j < k; j++) {
-    const vA = j === 0 ? uv.v0 - 1 : cuts[j - 1];
-    const vB = j === k - 1 ? uv.v1 + 1 : cuts[j];
-    const piece = P.largestComponent(P.intersection(prep.plot, uvRect(f, uA, uB, vA, vB)));
+    const a = j === 0 ? lo0 - 1 : cuts[j - 1];
+    const b = j === k - 1 ? hi0 + 1 : cuts[j];
+    const piece = P.largestComponent(P.intersection(prep.plot, rect(a, b)));
     const outer = piece.find((r) => P.ringArea(r) > 0);
     if (!outer || P.ringArea(outer) < MIN_STRIP) return null;
     out.push(P.ccw(outer));
@@ -221,7 +253,7 @@ export function windowsBetween(prep: Prep, parts: Design[]): Facade[][] | null {
 }
 
 /** Several single-building designs → one design D. */
-function compose(prep: Prep, parts: Design[], k: number, cap: number): Design {
+function compose(prep: Prep, parts: Design[], k: number, cap: number, cut: Cut): Design {
   const a = prep.gin.assumptions;
   const nMax = Math.max(...parts.map((d) => d.floors.length));
   const floors: Floor[] = [];
@@ -282,8 +314,10 @@ function compose(prep: Prep, parts: Design[], k: number, cap: number): Design {
     ),
     'Buildings stand apart by their own clearances (BMA 55 ¶3: 1 m each, 2 m above 15 m, never shared); windows facing the other building keep the BMA 54 distance from the line between them, so they are ≥ 4 m apart (≥ 6 m from storey 3 or above 9 m). This is the tool’s conservative reading.',
     prep.landlocked
-      ? `No road frontage: the plot is cut into ${k} strips of equal area square to ${prep.frame.label}, and each building stays within what BMA 52(6) allows without a front open space.`
-      : `The plot is cut into ${k} strips of equal area square to ${prep.frame.label}, so each building fronts the road on its own strip (BMA 53).`,
+      ? `No road frontage: the plot is cut into ${k} strips of equal area ${cut === 'side' ? 'square to' : 'parallel to'} ${prep.frame.label}, and each building stays within what BMA 52(6) allows without a front open space.`
+      : cut === 'side'
+        ? `The plot is cut into ${k} strips of equal area square to ${prep.frame.label}, so each building fronts the road on its own strip (BMA 53).`
+        : `The plot is too narrow along ${prep.frame.label} to split side by side, so it is cut front to back into ${k} strips of equal area. The front building faces the road; the ones behind it have no road side, so they are kept to what BMA 52(6) allows without a front open space (residential ≤ 3 storeys).`,
   ];
   if (res && flatCounts)
     notes.push(
@@ -324,8 +358,8 @@ function compose(prep: Prep, parts: Design[], k: number, cap: number): Design {
 }
 
 /** Design k buildings on k strips; null when a strip can't hold one. */
-function tryK(prep: Prep, k: number, build: BuildOne): Design[] | null {
-  const rings = strips(prep, k);
+function tryK(prep: Prep, k: number, build: BuildOne, cut: Cut): Design[] | null {
+  const rings = strips(prep, k, cut);
   if (!rings) return null;
   const { gin } = prep;
   const user = gin.assumptions.targetGfa;
@@ -354,19 +388,36 @@ function tryK(prep: Prep, k: number, build: BuildOne): Design[] | null {
 
 /**
  * Design D, or null when it doesn't apply or brings nothing over one capped building. Tries the number of
- * buildings the uncapped capacity suggests, then one fewer (at most two tries).
+ * buildings the uncapped capacity suggests, then one fewer; side by side, then front to back (at most four tries).
  */
 export function designD(prep: Prep, build: BuildOne): Design | null {
-  const app = dApplies(prep);
+  const o = designDOrWhy(prep, build);
+  return typeof o === 'string' ? null : o;
+}
+
+/** Design D, or why it isn't offered when the use cap limits the plot (a sentence for the UI), or null. */
+export function designDOrWhy(prep: Prep, build: BuildOne): Design | string | null {
+  const app = dCheck(prep);
   if (!app) return null;
+  if ('why' in app) return app.why;
   const k0 = Math.max(2, Math.min(D_MAX_BUILDINGS, Math.ceil(app.uncapped / app.cap - 1e-6)));
-  let best: { parts: Design[]; k: number; gfa: number } | null = null;
-  for (const k of k0 > 2 ? [k0, k0 - 1] : [2]) {
-    const parts = tryK(prep, k, build);
-    if (!parts) continue;
-    const gfa = parts.reduce((s, d) => s + d.metrics.gfa, 0);
-    if (!best || gfa > best.gfa + 0.5) best = { parts, k, gfa };
+  let best: { parts: Design[]; k: number; gfa: number; cut: Cut } | null = null;
+  // side by side first; front to back only when that brings nothing over one capped building (a deep, narrow plot)
+  for (const cut of ['side', 'deep'] as Cut[]) {
+    if (best && best.gfa > app.cap + 1) break;
+    for (const k of k0 > 2 ? [k0, k0 - 1] : [2]) {
+      const parts = tryK(prep, k, build, cut);
+      if (!parts) continue;
+      const gfa = parts.reduce((s, d) => s + d.metrics.gfa, 0);
+      if (!best || gfa > best.gfa + 0.5) best = { parts, k, gfa, cut };
+    }
   }
-  if (!best || best.gfa <= app.cap + 1) return null;
-  return compose(prep, best.parts, best.k, app.cap);
+  if (!best)
+    return (
+      'Two or more buildings don\'t fit on this plot: each needs its own part of the road frontage, 1–2 m clear on every side ' +
+      '(BMA 55 ¶3) and windows kept back from the others (BMA 54), and the parts that leaves are too small.'
+    );
+  if (best.gfa <= app.cap + 1)
+    return `Split into ${best.k} buildings, this plot holds ${fmt0(best.gfa)} m² in all (the space between them costs floor area), not more than one ${fmt0(app.cap)} m² building.`;
+  return compose(prep, best.parts, best.k, app.cap, best.cut);
 }

@@ -174,3 +174,20 @@ test('design D: selecting it from the headline shows two buildings and a per-bui
   await noJunk(page);
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('no design D: the list and the headline say why (a shop)', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/');
+  await ready(page);
+  await page.getByTestId('type-shop').click();
+  await designsDone(page);
+  await expect(page.getByTestId('design-D-none')).toContainText('operating area');
+  await expect(page.getByTestId('cap-nosplit')).toBeVisible();
+  await expect(page.getByTestId('design-D')).toHaveCount(0);
+  await page.getByTestId('type-residential').click();
+  await designsDone(page);
+  await expect(page.getByTestId('design-D')).toBeVisible();
+  await expect(page.getByTestId('design-D-none')).toHaveCount(0);
+  await noJunk(page);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

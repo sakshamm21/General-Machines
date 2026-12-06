@@ -31,7 +31,7 @@ import { analysePlot, frontageIssues } from './plot';
 import { computeEnvelope, computeEnvelopes, type EnvelopeInput } from './envelope';
 import { computeCapacity } from './capacity';
 import { buildRuleRows, mainRegimeFor } from './rulesList';
-import { generateDesigns } from './designs';
+import { type DesignsMeta, generateDesigns } from './designs';
 import { checkDesign } from './check';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -192,8 +192,9 @@ function withDesigns(b: Base): Result {
   const { input, zone, envelopes, capacity, ctx } = b.stage2;
   const warnings = [...b.result.warnings];
   let designs: DesignResult[] = [];
+  const meta: DesignsMeta = {};
   try {
-    const ds = generateDesigns({ ...input, zone, envelopes, maxGfa: capacity.maxGfa });
+    const ds = generateDesigns({ ...input, zone, envelopes, maxGfa: capacity.maxGfa }, meta);
     designs = ds.map((design) => {
       let checks: DesignResult['checks'] = [];
       try {
@@ -213,7 +214,7 @@ function withDesigns(b: Base): Result {
   const first = designs.find((d) => d.pass) ?? designs.find((d) => d.design.status === 'ok');
   const mainRegime = first && envelopes[first.design.regime] ? first.design.regime : b.result.mainRegime;
   // ms: the base's own time plus the designs' (a cached base costs nothing again)
-  return { ...b.result, designs, warnings, mainRegime, ms: b.result.ms + (now() - t1) };
+  return { ...b.result, designs, splitNote: meta.splitNote, warnings, mainRegime, ms: b.result.ms + (now() - t1) };
 }
 
 function computeUncached(state: State, site: SiteContext): Result {

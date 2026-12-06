@@ -1332,6 +1332,14 @@ kbd {
 .dz.is-infeasible .dz-name {
   color: var(--muted);
 }
+.dz-none {
+  align-items: flex-start;
+  background: var(--panel-2);
+  border-style: dashed;
+}
+.dz-none .verdict {
+  white-space: nowrap;
+}
 
 .dz-detail {
   margin-top: 14px;

@@ -3,12 +3,12 @@
  * Every design is judged by the independent checker.
  */
 import { describe, expect, it } from 'vitest';
-import type { BuildingType, Envelope, State } from '../src/types';
-import { ringToLocal } from '../src/geo/project';
+import type { BuildingType, EdgeTag, Envelope, State } from '../src/types';
+import { ringToLocal, toLonLat } from '../src/geo/project';
 import * as P from '../src/geo/poly';
 import { computeEnvelopes } from '../src/engine/envelope';
 import { computeCapacity } from '../src/engine/capacity';
-import { generateDesigns } from '../src/engine/designs';
+import { type DesignsMeta, generateDesigns } from '../src/engine/designs';
 import { checkDesign } from '../src/engine/check';
 import { CORNER_EDGES, CORNER_RING, EMPTY_SITE, VACANT_EDGES, VACANT_RING, state } from './_designFixtures';
 
@@ -17,10 +17,15 @@ function run(s: State) {
   const input = { ring, edges: s.edges, type: s.type, assumptions: s.assumptions, site: EMPTY_SITE };
   const envelopes = computeEnvelopes(input);
   const capacity = computeCapacity(input, s.zone, envelopes);
-  const designs = generateDesigns({ ...input, zone: s.zone, envelopes, maxGfa: capacity.maxGfa });
+  const meta: DesignsMeta = {};
+  const designs = generateDesigns({ ...input, zone: s.zone, envelopes, maxGfa: capacity.maxGfa }, meta);
   const ctx = { ring, edges: s.edges, type: s.type, zone: s.zone, assumptions: s.assumptions, site: EMPTY_SITE, plotArea: Math.abs(P.ringArea(ring)) };
-  return { ring, envelopes, capacity, designs: designs.map((d) => ({ d, rows: checkDesign(d, ctx) })) };
+  return { ring, envelopes, capacity, splitNote: meta.splitNote, designs: designs.map((d) => ({ d, rows: checkDesign(d, ctx) })) };
 }
+
+const ll = (pts: [number, number][]) => pts.map((p) => toLonLat(p));
+const ROAD: EdgeTag = { kind: 'road', roadId: 'r', name: 'Test road', width: 10, widthSource: 'user', openings: 'auto', auto: false };
+const NB: EdgeTag = { kind: 'neighbour', openings: 'auto', auto: false };
 
 const passing = (r: ReturnType<typeof run>) => r.designs.filter(({ d, rows }) => d.status === 'ok' && rows.every((x) => x.status !== 'fail'));
 const noFails = (r: ReturnType<typeof run>) => {
@@ -245,11 +250,47 @@ describe('D · separate buildings (v2)', () => {
     expect(r.designs.some(({ d }) => d.id === 'D')).toBe(false);
   });
 
+  it('says why D is missing when the cap binds: shop, a small target, or a plot too small to gain', () => {
+    expect(run(state(CORNER_RING, CORNER_EDGES, 'shop')).splitNote).toMatch(/operating area/);
+    const s = state(CORNER_RING, CORNER_EDGES, 'residential');
+    expect(run({ ...s, assumptions: { ...s.assumptions, targetGfa: 800 } }).splitNote).toMatch(/target floor area \(800 m²\)/);
+    // D shown: no note; a house has no cap: no note
+    expect(run(s).splitNote).toBeUndefined();
+    expect(run(state(CORNER_RING, CORNER_EDGES, 'house')).splitNote).toBeUndefined();
+    // small plots on one road where the cap binds: 14 × 30 m, two buildings hold less than one;
+    // 20 × 18 m, FAR etc. leave barely more than one building's 1,000 m²
+    for (const [w, h, re] of [
+      [14, 30, /not more than one 1,000 m² building/],
+      [20, 18, /only 1,0\d\d m² in all/],
+    ] as const) {
+      const r = run(state(ll([[0, 0], [w, 0], [w, h], [0, h]]), [ROAD, NB, NB, NB], 'residential'));
+      expect(r.capacity.bindingId).toBe('usecap');
+      expect(r.designs.some(({ d }) => d.id === 'D')).toBe(false);
+      expect(r.splitNote).toMatch(re);
+    }
+  });
+
   it('a user target above the cap is shared between the buildings', () => {
     const s = state(CORNER_RING, CORNER_EDGES, 'residential');
     const r = run({ ...s, assumptions: { ...s.assumptions, targetGfa: 1200 } });
     const D = r.designs.find(({ d }) => d.id === 'D')!.d;
     expect(D.metrics.gfa).toBeLessThanOrEqual(1200 + 1);
     expect(D.metrics.gfa).toBeGreaterThan(1000);
+  });
+});
+
+describe('D on a deep, narrow plot (v2 fix)', () => {
+  // 16 m on the road, 85 m deep: too narrow to split side by side, so D cuts front to back
+  const deep = ll([[0, 0], [16, 0], [16, 85], [0, 85]]);
+  it('residential: two or more buildings front to back, the back ones ≤ 3 storeys, no failed check', () => {
+    const r = run(state(deep, [ROAD, NB, NB, NB], 'residential'));
+    noFails(r);
+    const D = r.designs.find(({ d }) => d.id === 'D')?.d;
+    expect(D?.status).toBe('ok');
+    expect(D!.buildings!.length).toBeGreaterThanOrEqual(2);
+    expect(D!.metrics.gfa).toBeGreaterThan(1000);
+    for (const b of D!.buildings!) expect(b.gfa).toBeLessThanOrEqual(1000);
+    expect(D!.notes.join(' ')).toMatch(/front to back/);
+    expect(r.splitNote).toBeUndefined();
   });
 });
